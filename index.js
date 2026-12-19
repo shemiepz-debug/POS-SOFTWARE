@@ -25,3 +25,17 @@ app.use((err, req, res, next) => {
 
 const port = process.env.PORT || 8080;
 app.listen(port, () => console.log('POS Tracker server listening on port ' + port));
+
+// Create the super admin from env vars on boot, only if that email doesn't exist yet.
+(async () => {
+  const email = (process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
+  const password = process.env.SUPER_ADMIN_PASSWORD || '';
+  if (!email || password.length < 8) return;
+  try {
+    const pool = require('./db/pool');
+    const bcrypt = require('bcryptjs');
+    const hash = await bcrypt.hash(password, 12);
+    const r = await pool.query('INSERT INTO super_admins (email, password_hash) VALUES ($1,$2) ON CONFLICT (email) DO NOTHING', [email, hash]);
+    console.log(r.rowCount ? 'Super admin created: ' + email : 'Super admin already exists: ' + email);
+  } catch (e) { console.error('Super admin seed failed:', e.message); }
+})();
