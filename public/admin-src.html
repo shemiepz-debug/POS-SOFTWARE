@@ -8,11 +8,11 @@
   :root{--bg:#FAF6F4;--card:#fff;--border:#E6DCD8;--ink:#2B1715;--muted:#7A5C58;--accent:#9E2A2B;--accentD:#7F1D1D;--ok:#059669;--warn:#B45309;}
   @media (prefers-color-scheme:dark){:root{--bg:#1C1210;--card:#2B1D1A;--border:#4A3733;--ink:#F3E9E5;--muted:#C9B3AC;--accent:#E0696A;--accentD:#F0898A;}}
   *{box-sizing:border-box} body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
-  .wrap{max-width:1000px;margin:0 auto;padding:20px 16px}
+  .wrap{max-width:1080px;margin:0 auto;padding:20px 16px}
   h1{font-size:20px;margin:0 0 4px} .muted{color:var(--muted);font-size:13px}
-  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-top:14px}
-  input{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--ink);font-size:14px;margin-top:8px}
-  button{cursor:pointer;border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:13px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-top:14px;overflow-x:auto}
+  input,select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--ink);font-size:13px;margin-top:6px}
+  button{cursor:pointer;border:0;border-radius:10px;padding:8px 13px;font-weight:700;font-size:12px}
   .btn-primary{background:var(--accent);color:#fff} .btn-primary:hover{background:var(--accentD)}
   .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--ink)}
   .btn-danger{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
@@ -20,19 +20,23 @@
   th{color:var(--muted);font-size:11px;text-transform:uppercase}
   .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
   .pill-ok{background:#ecfdf5;color:#047857} .pill-bad{background:#fef2f2;color:#b91c1c} .pill-warn{background:#fffbeb;color:#92400e}
-  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
   .err{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:9px 12px;border-radius:10px;font-size:13px;margin-top:8px}
+  .okmsg{background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;padding:9px 12px;border-radius:10px;font-size:13px;margin-top:8px}
   .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
   #loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center}
   #loginScreen .card{width:100%;max-width:380px}
   .muted-sm{font-size:11px;color:var(--muted)}
+  .modal-bg{position:fixed;inset:0;background:rgba(43,23,21,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .modal{background:var(--card);border:1px solid var(--border);border-radius:16px;width:100%;max-width:740px;max-height:90vh;overflow:auto;padding:20px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 </style>
 </head>
 <body>
 <div id="loginScreen" class="wrap">
   <form class="card" id="loginForm">
     <h1>Super Admin</h1>
-    <p class="muted">POS Tracker fleet control</p>
+    <p class="muted">POS Tracker fleet &amp; staff control</p>
     <input id="email" type="email" placeholder="Email" autocomplete="username" required>
     <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
     <div id="loginErr"></div>
@@ -42,14 +46,17 @@
 
 <div id="mainScreen" class="wrap" style="display:none">
   <div class="top">
-    <div><h1>Shops</h1><p class="muted" id="whoami"></p></div>
-    <button class="btn-ghost" id="logoutBtn">Sign Out</button>
+    <div><h1>Shops &amp; Staff Control</h1><p class="muted" id="whoami"></p></div>
+    <div class="row">
+      <button class="btn-ghost" onclick="loadShops()">Refresh</button>
+      <button class="btn-ghost" id="logoutBtn">Sign Out</button>
+    </div>
   </div>
   <div id="globalErr"></div>
   <div class="card">
     <table>
-      <thead><tr><th>Name</th><th>Status</th><th>Products</th><th>Sales</th><th>Last Sync</th><th>Actions</th></tr></thead>
-      <tbody id="shopRows"><tr><td colspan="6" class="muted">Loading...</td></tr></tbody>
+      <thead><tr><th>Name</th><th>Status</th><th>Staff</th><th>Products</th><th>Sales</th><th>Last Sync</th><th>Actions</th></tr></thead>
+      <tbody id="shopRows"><tr><td colspan="7" class="muted">Loading...</td></tr></tbody>
     </table>
   </div>
   <div class="card">
@@ -58,15 +65,50 @@
   </div>
 </div>
 
+<div id="staffModal" class="modal-bg">
+  <div class="modal">
+    <div class="top">
+      <div><h1 id="staffModalTitle" style="font-size:17px">Manage Staff</h1><div class="muted-sm" id="staffModalSub"></div></div>
+      <button class="btn-ghost" onclick="closeStaffModal()">Close</button>
+    </div>
+    <div id="staffMsg"></div>
+    <form id="addStaffForm" class="card" style="margin-top:12px;padding:14px">
+      <b style="font-size:13px">Add New Staff Member (Syncs Live to Shop Devices)</b>
+      <div class="grid2" style="margin-top:6px">
+        <input id="stName" placeholder="Full Name *" required>
+        <input id="stUser" placeholder="Username (e.g. ali01) *" required>
+        <input id="stPass" type="password" placeholder="Password (8+ letters & numbers) *" required>
+        <select id="stRole">
+          <option value="Cashier">Cashier</option>
+          <option value="Manager">Manager</option>
+          <option value="Purchase Manager">Purchase Manager</option>
+          <option value="Admin">Admin (Owner)</option>
+        </select>
+        <input id="stPhone" placeholder="Phone (optional)">
+        <input id="stRate" type="number" step="0.001" min="0" placeholder="Hourly Rate KWD (optional)">
+      </div>
+      <div style="margin-top:10px;text-align:right">
+        <button type="submit" class="btn-primary">+ Add Staff</button>
+      </div>
+    </form>
+    <div class="card" style="margin-top:12px;padding:12px">
+      <table>
+        <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Phone</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="staffRows"><tr><td colspan="6" class="muted">Loading staff...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
 <script>
-// Same origin as this page by default ('' = relative). If you host this page
-// separately from the API, set API_BASE to the full API URL instead.
 const API_BASE = (window.location.origin && window.location.origin.startsWith('http')) ? '' : 'https://pos-software-production-2ea4918b.up.railway.app';
 let TOKEN = sessionStorage.getItem('sa_token') || '';
 let EMAIL = sessionStorage.getItem('sa_email') || '';
+let ACTIVE_STAFF_SHOP = null;
 
 const $ = (id) => document.getElementById(id);
 function fmtDate(s) { return s ? new Date(s).toLocaleString() : '-'; }
+function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 async function api(path, opts) {
   opts = opts || {};
@@ -92,7 +134,7 @@ $('loginForm').addEventListener('submit', async (e) => {
     TOKEN = r.token; EMAIL = $('email').value.trim().toLowerCase();
     sessionStorage.setItem('sa_token', TOKEN); sessionStorage.setItem('sa_email', EMAIL);
     showMain();
-  } catch (err) { $('loginErr').innerHTML = '<div class="err">' + err.message + '</div>'; }
+  } catch (err) { $('loginErr').innerHTML = '<div class="err">' + escapeHtml(err.message) + '</div>'; }
 });
 
 $('logoutBtn').addEventListener('click', () => {
@@ -104,12 +146,12 @@ async function loadShops() {
   $('globalErr').innerHTML = '';
   try {
     const { shops } = await api('/api/admin/shops');
-    $('shopRows').innerHTML = shops.length ? shops.map(rowHtml).join('') : '<tr><td colspan="6" class="muted">No shops registered yet.</td></tr>';
+    $('shopRows').innerHTML = shops.length ? shops.map(rowHtml).join('') : '<tr><td colspan="7" class="muted">No shops registered yet.</td></tr>';
     const { entries } = await api('/api/admin/audit-log');
-    $('auditRows').innerHTML = entries.slice(0, 30).map(a => `<tr><td>${fmtDate(a.created_at)}</td><td>${a.admin_email}</td><td>${a.action}</td><td class="muted-sm">${a.shop_id || '-'}</td><td class="muted-sm">${a.details || ''}</td></tr>`).join('');
+    $('auditRows').innerHTML = entries.slice(0, 30).map(a => `<tr><td>${fmtDate(a.created_at)}</td><td>${escapeHtml(a.admin_email)}</td><td>${escapeHtml(a.action)}</td><td class="muted-sm">${escapeHtml(a.shop_id || '-')}</td><td class="muted-sm">${escapeHtml(a.details || '')}</td></tr>`).join('');
   } catch (err) {
     if (/token/i.test(err.message)) { $('logoutBtn').click(); return; }
-    $('globalErr').innerHTML = '<div class="err">' + err.message + '</div>';
+    $('globalErr').innerHTML = '<div class="err">' + escapeHtml(err.message) + '</div>';
   }
 }
 
@@ -117,34 +159,130 @@ function rowHtml(s) {
   const statusPill = s.suspended ? '<span class="pill pill-bad">Suspended</span>' : '<span class="pill pill-ok">Active</span>';
   const fuPill = s.force_update ? ' <span class="pill pill-warn">Force Update</span>' : '';
   return `<tr>
-    <td><b>${escapeHtml(s.name)}</b><div class="muted-sm">${s.id}</div></td>
+    <td><b>${escapeHtml(s.name)}</b><div class="muted-sm">${escapeHtml(s.id)}</div></td>
     <td>${statusPill}${fuPill}</td>
+    <td>${s.staff_count || 0}</td>
     <td>${s.product_count}</td>
     <td>${s.sales_count}</td>
     <td class="muted-sm">${fmtDate(s.last_synced_at)}</td>
     <td class="row">
-      <button class="btn-ghost" onclick="toggleSuspend('${s.id}', ${!s.suspended})">${s.suspended ? 'Unsuspend' : 'Suspend'}</button>
-      <button class="btn-ghost" onclick="toggleForceUpdate('${s.id}', ${!s.force_update})">${s.force_update ? 'Clear Force-Update' : 'Force Update'}</button>
-      <button class="btn-danger" onclick="deleteShop('${s.id}','${escapeHtml(s.name)}')">Delete</button>
+      <button class="btn-primary" onclick="openStaffModal('${escapeHtml(s.id)}','${escapeHtml(s.name)}')">Staff (${s.staff_count || 0})</button>
+      <button class="btn-ghost" onclick="toggleSuspend('${escapeHtml(s.id)}', ${!s.suspended})">${s.suspended ? 'Unsuspend' : 'Suspend'}</button>
+      <button class="btn-ghost" onclick="toggleForceUpdate('${escapeHtml(s.id)}', ${!s.force_update})">${s.force_update ? 'Clear Force-Update' : 'Force Update'}</button>
+      <button class="btn-danger" onclick="deleteShop('${escapeHtml(s.id)}','${escapeHtml(s.name)}')">Delete</button>
     </td>
   </tr>`;
 }
-function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+window.openStaffModal = async (shopId, shopName) => {
+  ACTIVE_STAFF_SHOP = { id: shopId, name: shopName };
+  $('staffModalTitle').textContent = 'Manage Staff — ' + shopName;
+  $('staffModalSub').textContent = 'Shop ID: ' + shopId;
+  $('staffMsg').innerHTML = '';
+  $('staffModal').style.display = 'flex';
+  await refreshStaffList();
+};
+
+window.closeStaffModal = () => {
+  $('staffModal').style.display = 'none';
+  ACTIVE_STAFF_SHOP = null;
+};
+
+async function refreshStaffList() {
+  if (!ACTIVE_STAFF_SHOP) return;
+  $('staffRows').innerHTML = '<tr><td colspan="6" class="muted">Loading staff...</td></tr>';
+  try {
+    const res = await api(`/api/admin/shops/${ACTIVE_STAFF_SHOP.id}/staff`);
+    const list = res.staff || [];
+    $('staffRows').innerHTML = list.length ? list.map(u => {
+      const dis = u.status === 'Disabled';
+      return `<tr>
+        <td><b>${escapeHtml(u.name)}</b></td>
+        <td class="muted-sm">${escapeHtml(u.username)}</td>
+        <td>${escapeHtml(u.role)}</td>
+        <td class="muted-sm">${escapeHtml(u.phone || '-')}</td>
+        <td><span class="pill ${dis ? 'pill-bad' : 'pill-ok'}">${dis ? 'Disabled' : 'Active'}</span></td>
+        <td class="row">
+          <button class="btn-ghost" onclick="toggleStaffStatus('${escapeHtml(u.id)}','${dis ? 'Active' : 'Disabled'}')">${dis ? 'Enable' : 'Disable'}</button>
+          <button class="btn-ghost" onclick="resetStaffPw('${escapeHtml(u.id)}','${escapeHtml(u.username)}')">Reset PW</button>
+          <button class="btn-danger" onclick="removeStaff('${escapeHtml(u.id)}','${escapeHtml(u.username)}')">Delete</button>
+        </td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="6" class="muted">No staff accounts found.</td></tr>';
+  } catch (err) {
+    $('staffMsg').innerHTML = '<div class="err">' + escapeHtml(err.message) + '</div>';
+  }
+}
+
+$('addStaffForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!ACTIVE_STAFF_SHOP) return;
+  $('staffMsg').innerHTML = '';
+  try {
+    const payload = {
+      name: $('stName').value.trim(),
+      username: $('stUser').value.trim().toLowerCase(),
+      password: $('stPass').value,
+      role: $('stRole').value,
+      phone: $('stPhone').value.trim(),
+      hourlyRate: Number($('stRate').value) || 0
+    };
+    const r = await api(`/api/admin/shops/${ACTIVE_STAFF_SHOP.id}/staff`, { method: 'POST', body: JSON.stringify(payload) });
+    $('addStaffForm').reset();
+    $('staffMsg').innerHTML = `<div class="okmsg">Added <b>${escapeHtml(r.staff.name)}</b> (${escapeHtml(r.staff.role)}) &amp; synced live (v${r.version}).</div>`;
+    await refreshStaffList();
+    loadShops();
+  } catch (err) {
+    $('staffMsg').innerHTML = '<div class="err">' + escapeHtml(err.message) + '</div>';
+  }
+});
+
+window.toggleStaffStatus = async (empId, status) => {
+  if (!ACTIVE_STAFF_SHOP) return;
+  $('staffMsg').innerHTML = '';
+  try {
+    await api(`/api/admin/shops/${ACTIVE_STAFF_SHOP.id}/staff/${empId}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+    await refreshStaffList();
+    loadShops();
+  } catch (err) { $('staffMsg').innerHTML = '<div class="err">' + escapeHtml(err.message) + '</div>'; }
+};
+
+window.resetStaffPw = async (empId, uname) => {
+  if (!ACTIVE_STAFF_SHOP) return;
+  const pw = prompt('Enter new password for ' + uname + ' (8+ chars, letters & numbers):');
+  if (!pw) return;
+  $('staffMsg').innerHTML = '';
+  try {
+    await api(`/api/admin/shops/${ACTIVE_STAFF_SHOP.id}/staff/${empId}`, { method: 'PATCH', body: JSON.stringify({ password: pw }) });
+    $('staffMsg').innerHTML = `<div class="okmsg">Password updated for <b>${escapeHtml(uname)}</b> &amp; synced live.</div>`;
+  } catch (err) { $('staffMsg').innerHTML = '<div class="err">' + escapeHtml(err.message) + '</div>'; }
+};
+
+window.removeStaff = async (empId, uname) => {
+  if (!ACTIVE_STAFF_SHOP) return;
+  if (!confirm('Remove staff account "' + uname + '"?')) return;
+  $('staffMsg').innerHTML = '';
+  try {
+    await api(`/api/admin/shops/${ACTIVE_STAFF_SHOP.id}/staff/${empId}`, { method: 'DELETE' });
+    await refreshStaffList();
+    loadShops();
+  } catch (err) { $('staffMsg').innerHTML = '<div class="err">' + escapeHtml(err.message) + '</div>'; }
+};
 
 window.toggleSuspend = async (id, next) => {
   let reason = '';
   if (next) reason = prompt('Reason for suspending this shop (shown to the shop):') || '';
   try { await api(`/api/admin/shops/${id}/suspend`, { method: 'POST', body: JSON.stringify({ suspended: next, reason }) }); loadShops(); }
-  catch (err) { $('globalErr').innerHTML = '<div class="err">' + err.message + '</div>'; }
+  catch (err) { $('globalErr').innerHTML = '<div class="err">' + escapeHtml(err.message) + '</div>'; }
 };
 window.toggleForceUpdate = async (id, next) => {
   try { await api(`/api/admin/shops/${id}/force-update`, { method: 'POST', body: JSON.stringify({ forceUpdate: next }) }); loadShops(); }
-  catch (err) { $('globalErr').innerHTML = '<div class="err">' + err.message + '</div>'; }
+  catch (err) { $('globalErr').innerHTML = '<div class="err">' + escapeHtml(err.message) + '</div>'; }
 };
 window.deleteShop = async (id, name) => {
   if (!confirm(`Permanently delete "${name}"? All its data is lost. This cannot be undone.`)) return;
   try { await api(`/api/admin/shops/${id}`, { method: 'DELETE' }); loadShops(); }
-  catch (err) { $('globalErr').innerHTML = '<div class="err">' + err.message + '</div>'; }
+  catch (err) { $('globalErr').innerHTML = '<div class="err">' + escapeHtml(err.message) + '</div>'; }
 };
 
 if (TOKEN) showMain();

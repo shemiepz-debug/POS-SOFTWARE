@@ -3,13 +3,21 @@ const express = require('express');
 const crypto = require('crypto');
 const pool = require('../db/pool');
 const { sendOwnerEmail, parseRecipients } = require('../services/mailer');
+const realtime = require('../services/realtime');
 
 const router = express.Router();
+
+// Prevent browsers and mobile WebViews from caching live sync responses.
+router.use((req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  next();
+});
 
 function newId(prefix) { return prefix + '_' + crypto.randomBytes(9).toString('hex'); }
 
 async function requireShopKey(req, res, next) {
-  const key = req.headers['x-api-key'];
+  const key = req.headers['x-api-key'] || req.query.apiKey;
   if (!key) return res.status(401).json({ error: 'Missing x-api-key header.' });
   const r = await pool.query('SELECT * FROM shops WHERE id=$1', [req.params.id]);
   const shop = r.rows[0];
@@ -18,42 +26,112 @@ async function requireShopKey(req, res, next) {
   next();
 }
 
-// A brand-new shop (first ever setup, on any device) registers itself here and
-// gets back an id + secret api_key. The app then stores that api_key locally
-// and uses it for every later sync call.
+// Register a brand-new shop and return its id + secret apiKey.
 router.post('/', async (req, res) => {
   const name = String(req.body.name || 'New Shop').slice(0, 200);
   const data = req.body.data && typeof req.body.data === 'object' ? req.body.data : {};
   const id = newId('shop');
   const apiKey = crypto.randomBytes(24).toString('hex');
-  await pool.query('INSERT INTO shops (id, name, api_key, data, version, last_synced_at) VALUES ($1,$2,$3,$4,1,now())', [id, name, apiKey, data]);
+  await pool.query(
+    'INSERT INTO shops (id, name, api_key, data, version, last_synced_at) VALUES ($1,$2,$3,$4,1,now())',
+    [id, name, apiKey, data]
+  );
   res.json({ id, apiKey, version: 1 });
 });
 
-// Pull the latest version of a shop's data (used when a second device opens the same shop).
+// Real-time Server-Sent Events (SSE) stream for instant multi-device sync (< 1s).
+router.get('/:id/events', requireShopKey, (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  if (typeof res.flushHeaders === 'function') res.flushHeaders();
+
+  const deviceId = String(req.query.deviceId || '').slice(0, 80);
+  const unsub = realtime.subscribe(req.params.id, res, deviceId);
+
+  const readyPayload = {
+    version: Number(req.shop.version),
+    suspended: !!req.shop.suspended,
+    suspendReason: req.shop.suspend_reason || '',
+    forceUpdate: !!req.shop.force_update
+  };
+  res.write(`event: ready\ndata: ${JSON.stringify(readyPayload)}\n\n`);
+
+  const keepAlive = setInterval(() => {
+    try { res.write(': ping\n\n'); } catch (e) {}
+  }, 20000);
+
+  req.on('close', () => {
+    clearInterval(keepAlive);
+    unsub();
+  });
+});
+
+// Pull the latest version of a shop's data.
 router.get('/:id/sync', requireShopKey, async (req, res) => {
-  res.json({ data: req.shop.data, version: Number(req.shop.version), suspended: req.shop.suspended, suspendReason: req.shop.suspend_reason, forceUpdate: req.shop.force_update });
+  res.json({
+    data: req.shop.data,
+    version: Number(req.shop.version),
+    suspended: req.shop.suspended,
+    suspendReason: req.shop.suspend_reason,
+    forceUpdate: req.shop.force_update,
+    updatedAt: req.shop.updated_at
+  });
 });
 
-// Push local changes. clientVersion must equal the server's current version
-// (optimistic locking) - if another device pushed in the meantime, this
-// returns 409 with the newer server copy instead of silently overwriting it.
+// Push local changes with optimistic locking and real-time broadcast to all other devices.
 router.post('/:id/sync', requireShopKey, async (req, res) => {
-  const { data, clientVersion } = req.body;
+  const { data, clientVersion, deviceId, force } = req.body || {};
   if (!data || typeof data !== 'object') return res.status(400).json({ error: 'Missing data.' });
-  if (req.shop.suspended) return res.status(423).json({ error: 'Shop suspended.', suspended: true, suspendReason: req.shop.suspend_reason });
-  if (Number(clientVersion) !== Number(req.shop.version)) {
-    return res.status(409).json({ error: 'Someone else saved changes since your last sync.', data: req.shop.data, version: Number(req.shop.version) });
+  if (req.shop.suspended) {
+    return res.status(423).json({
+      error: 'Shop suspended.',
+      suspended: true,
+      suspendReason: req.shop.suspend_reason
+    });
   }
-  const r = await pool.query('UPDATE shops SET data=$1, version=version+1, updated_at=now(), last_synced_at=now() WHERE id=$2 RETURNING version', [data, req.params.id]);
-  res.json({ ok: true, version: Number(r.rows[0].version), suspended: req.shop.suspended, forceUpdate: req.shop.force_update });
+  if (!force && Number(clientVersion) !== Number(req.shop.version)) {
+    return res.status(409).json({
+      error: 'Someone else saved changes since your last sync.',
+      data: req.shop.data,
+      version: Number(req.shop.version)
+    });
+  }
+  const shopName = (data.settings && data.settings.storeName)
+    ? String(data.settings.storeName).slice(0, 200)
+    : req.shop.name;
+  const r = await pool.query(
+    'UPDATE shops SET name=$1, data=$2, version=version+1, updated_at=now(), last_synced_at=now() WHERE id=$3 RETURNING version',
+    [shopName, data, req.params.id]
+  );
+  const newVersion = Number(r.rows[0].version);
+  realtime.broadcast(req.params.id, {
+    version: newVersion,
+    updatedBy: String(deviceId || ''),
+    suspended: !!req.shop.suspended,
+    suspendReason: req.shop.suspend_reason || '',
+    forceUpdate: !!req.shop.force_update
+  });
+  res.json({
+    ok: true,
+    version: newVersion,
+    suspended: req.shop.suspended,
+    forceUpdate: req.shop.force_update
+  });
 });
 
-// Lightweight poll: just check suspended/force-update flags without sending the whole blob.
+// Lightweight poll fallback: check version + suspended/force-update flags.
 router.get('/:id/status', requireShopKey, async (req, res) => {
-  res.json({ suspended: req.shop.suspended, suspendReason: req.shop.suspend_reason, forceUpdate: req.shop.force_update, version: Number(req.shop.version) });
+  res.json({
+    suspended: req.shop.suspended,
+    suspendReason: req.shop.suspend_reason,
+    forceUpdate: req.shop.force_update,
+    version: Number(req.shop.version),
+    updatedAt: req.shop.updated_at,
+    connectedClients: realtime.activeCount(req.params.id)
+  });
 });
-
 
 // Send a Daily Closing or Monthly Closing report email to shop owners.
 router.post('/:id/send-report', requireShopKey, async (req, res) => {
@@ -65,7 +143,6 @@ router.post('/:id/send-report', requireShopKey, async (req, res) => {
   if (!toList.length) return res.status(400).json({ error: 'Enter at least one valid owner email address.' });
   if (!subject || (!html && !text)) return res.status(400).json({ error: 'Missing report subject or body.' });
 
-  // Prevent duplicate monthly emails if multiple shifts close on the last day of the month (unless force=true)
   if (type === 'monthly' && !force) {
     const dup = await pool.query(
       `SELECT id, sent_at FROM email_report_logs
