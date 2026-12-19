@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POS Tracker — Super Admin</title>
+<style>
+  :root{--bg:#FAF6F4;--card:#fff;--border:#E6DCD8;--ink:#2B1715;--muted:#7A5C58;--accent:#9E2A2B;--accentD:#7F1D1D;--ok:#059669;--warn:#B45309;}
+  @media (prefers-color-scheme:dark){:root{--bg:#1C1210;--card:#2B1D1A;--border:#4A3733;--ink:#F3E9E5;--muted:#C9B3AC;--accent:#E0696A;--accentD:#F0898A;}}
+  *{box-sizing:border-box} body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:1000px;margin:0 auto;padding:20px 16px}
+  h1{font-size:20px;margin:0 0 4px} .muted{color:var(--muted);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-top:14px}
+  input{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--ink);font-size:14px;margin-top:8px}
+  button{cursor:pointer;border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:13px}
+  .btn-primary{background:var(--accent);color:#fff} .btn-primary:hover{background:var(--accentD)}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--ink)}
+  .btn-danger{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--border)}
+  th{color:var(--muted);font-size:11px;text-transform:uppercase}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
+  .pill-ok{background:#ecfdf5;color:#047857} .pill-bad{background:#fef2f2;color:#b91c1c} .pill-warn{background:#fffbeb;color:#92400e}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .err{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:9px 12px;border-radius:10px;font-size:13px;margin-top:8px}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  #loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center}
+  #loginScreen .card{width:100%;max-width:380px}
+  .muted-sm{font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="loginScreen" class="wrap">
+  <form class="card" id="loginForm">
+    <h1>Super Admin</h1>
+    <p class="muted">POS Tracker fleet control</p>
+    <input id="email" type="email" placeholder="Email" autocomplete="username" required>
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+    <div id="loginErr"></div>
+    <button class="btn-primary" style="width:100%;margin-top:12px;padding:12px" type="submit">Sign In</button>
+  </form>
+</div>
+
+<div id="mainScreen" class="wrap" style="display:none">
+  <div class="top">
+    <div><h1>Shops</h1><p class="muted" id="whoami"></p></div>
+    <button class="btn-ghost" id="logoutBtn">Sign Out</button>
+  </div>
+  <div id="globalErr"></div>
+  <div class="card">
+    <table>
+      <thead><tr><th>Name</th><th>Status</th><th>Products</th><th>Sales</th><th>Last Sync</th><th>Actions</th></tr></thead>
+      <tbody id="shopRows"><tr><td colspan="6" class="muted">Loading...</td></tr></tbody>
+    </table>
+  </div>
+  <div class="card">
+    <div class="top"><b style="font-size:14px">Recent Admin Activity</b></div>
+    <table><thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Shop</th><th>Details</th></tr></thead><tbody id="auditRows"></tbody></table>
+  </div>
+</div>
+
+<script>
+// Same origin as this page by default ('' = relative). If you host this page
+// separately from the API, set API_BASE to the full API URL instead.
+const API_BASE = (window.location.origin && window.location.origin.startsWith('http')) ? '' : 'https://pos-software-production-2ea4918b.up.railway.app';
+let TOKEN = sessionStorage.getItem('sa_token') || '';
+let EMAIL = sessionStorage.getItem('sa_email') || '';
+
+const $ = (id) => document.getElementById(id);
+function fmtDate(s) { return s ? new Date(s).toLocaleString() : '-'; }
+
+async function api(path, opts) {
+  opts = opts || {};
+  opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}, TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {});
+  const res = await fetch(API_BASE + path, opts);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || ('Request failed (' + res.status + ')'));
+  return body;
+}
+
+function showMain() {
+  $('loginScreen').style.display = 'none';
+  $('mainScreen').style.display = 'block';
+  $('whoami').textContent = 'Signed in as ' + EMAIL;
+  loadShops();
+}
+
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('loginErr').innerHTML = '';
+  try {
+    const r = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ email: $('email').value, password: $('password').value }) });
+    TOKEN = r.token; EMAIL = $('email').value.trim().toLowerCase();
+    sessionStorage.setItem('sa_token', TOKEN); sessionStorage.setItem('sa_email', EMAIL);
+    showMain();
+  } catch (err) { $('loginErr').innerHTML = '<div class="err">' + err.message + '</div>'; }
+});
+
+$('logoutBtn').addEventListener('click', () => {
+  TOKEN = ''; sessionStorage.removeItem('sa_token'); sessionStorage.removeItem('sa_email');
+  $('mainScreen').style.display = 'none'; $('loginScreen').style.display = 'flex';
+});
+
+async function loadShops() {
+  $('globalErr').innerHTML = '';
+  try {
+    const { shops } = await api('/api/admin/shops');
+    $('shopRows').innerHTML = shops.length ? shops.map(rowHtml).join('') : '<tr><td colspan="6" class="muted">No shops registered yet.</td></tr>';
+    const { entries } = await api('/api/admin/audit-log');
+    $('auditRows').innerHTML = entries.slice(0, 30).map(a => `<tr><td>${fmtDate(a.created_at)}</td><td>${a.admin_email}</td><td>${a.action}</td><td class="muted-sm">${a.shop_id || '-'}</td><td class="muted-sm">${a.details || ''}</td></tr>`).join('');
+  } catch (err) {
+    if (/token/i.test(err.message)) { $('logoutBtn').click(); return; }
+    $('globalErr').innerHTML = '<div class="err">' + err.message + '</div>';
+  }
+}
+
+function rowHtml(s) {
+  const statusPill = s.suspended ? '<span class="pill pill-bad">Suspended</span>' : '<span class="pill pill-ok">Active</span>';
+  const fuPill = s.force_update ? ' <span class="pill pill-warn">Force Update</span>' : '';
+  return `<tr>
+    <td><b>${escapeHtml(s.name)}</b><div class="muted-sm">${s.id}</div></td>
+    <td>${statusPill}${fuPill}</td>
+    <td>${s.product_count}</td>
+    <td>${s.sales_count}</td>
+    <td class="muted-sm">${fmtDate(s.last_synced_at)}</td>
+    <td class="row">
+      <button class="btn-ghost" onclick="toggleSuspend('${s.id}', ${!s.suspended})">${s.suspended ? 'Unsuspend' : 'Suspend'}</button>
+      <button class="btn-ghost" onclick="toggleForceUpdate('${s.id}', ${!s.force_update})">${s.force_update ? 'Clear Force-Update' : 'Force Update'}</button>
+      <button class="btn-danger" onclick="deleteShop('${s.id}','${escapeHtml(s.name)}')">Delete</button>
+    </td>
+  </tr>`;
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+window.toggleSuspend = async (id, next) => {
+  let reason = '';
+  if (next) reason = prompt('Reason for suspending this shop (shown to the shop):') || '';
+  try { await api(`/api/admin/shops/${id}/suspend`, { method: 'POST', body: JSON.stringify({ suspended: next, reason }) }); loadShops(); }
+  catch (err) { $('globalErr').innerHTML = '<div class="err">' + err.message + '</div>'; }
+};
+window.toggleForceUpdate = async (id, next) => {
+  try { await api(`/api/admin/shops/${id}/force-update`, { method: 'POST', body: JSON.stringify({ forceUpdate: next }) }); loadShops(); }
+  catch (err) { $('globalErr').innerHTML = '<div class="err">' + err.message + '</div>'; }
+};
+window.deleteShop = async (id, name) => {
+  if (!confirm(`Permanently delete "${name}"? All its data is lost. This cannot be undone.`)) return;
+  try { await api(`/api/admin/shops/${id}`, { method: 'DELETE' }); loadShops(); }
+  catch (err) { $('globalErr').innerHTML = '<div class="err">' + err.message + '</div>'; }
+};
+
+if (TOKEN) showMain();
+</script>
+</body>
+</html>
