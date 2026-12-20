@@ -1,12 +1,14 @@
 {
   "name": "pos-tracker-server",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
     "migrate": "node db/migrate.js",
-    "seed-admin": "node db/seed-admin.js"
+    "migrate:rollback": "node db/migrate.js --rollback",
+    "seed-admin": "node db/seed-admin.js",
+    "test:mt": "node tests/multi-tenant.test.js"
   },
   "dependencies": {
     "express": "^4.21.1",

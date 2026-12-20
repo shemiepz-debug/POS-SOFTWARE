@@ -18,11 +18,13 @@ CREATE TABLE IF NOT EXISTS shops (
 );
 
 CREATE TABLE IF NOT EXISTS super_admins (
-  id            SERIAL PRIMARY KEY,
-  email         TEXT NOT NULL UNIQUE,
-  password_hash TEXT NOT NULL,
-  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+  id                     SERIAL PRIMARY KEY,
+  email                  TEXT NOT NULL UNIQUE,
+  password_hash          TEXT NOT NULL,
+  credentials_customized BOOLEAN NOT NULL DEFAULT false,
+  created_at             TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE super_admins ADD COLUMN IF NOT EXISTS credentials_customized BOOLEAN NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS admin_audit_log (
   id            SERIAL PRIMARY KEY,

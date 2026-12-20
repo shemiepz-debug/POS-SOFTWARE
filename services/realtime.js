@@ -1,27 +1,27 @@
 'use strict';
 
-// Lightweight in-memory Server-Sent Events (SSE) broadcaster keyed by shopId.
-// Works natively with Express + Railway with zero extra npm dependencies.
+// Lightweight in-memory Server-Sent Events (SSE) broadcaster.
+// Supports both legacy shopId channels and multi-tenant `tenantId:branchId` channels.
 const listeners = new Map();
 
-function subscribe(shopId, res, deviceId) {
-  let set = listeners.get(shopId);
+function subscribeChannel(channel, res, meta) {
+  let set = listeners.get(channel);
   if (!set) {
     set = new Set();
-    listeners.set(shopId, set);
+    listeners.set(channel, set);
   }
-  const client = { res, deviceId: deviceId || '' };
+  const client = { res, ...(meta || {}) };
   set.add(client);
   return () => {
     set.delete(client);
-    if (set.size === 0) listeners.delete(shopId);
+    if (set.size === 0) listeners.delete(channel);
   };
 }
 
-function broadcast(shopId, payload) {
-  const set = listeners.get(shopId);
+function broadcastChannel(channel, eventName, payload) {
+  const set = listeners.get(channel);
   if (!set || set.size === 0) return 0;
-  const frame = `event: update\ndata: ${JSON.stringify(payload)}\n\n`;
+  const frame = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
   let sent = 0;
   for (const client of Array.from(set)) {
     try {
@@ -34,9 +34,24 @@ function broadcast(shopId, payload) {
   return sent;
 }
 
+// Legacy shop-level wrappers (100% backward compatible)
+function subscribe(shopId, res, deviceId) {
+  return subscribeChannel(`shop:${shopId}`, res, { deviceId: deviceId || '' });
+}
+
+function broadcast(shopId, payload) {
+  return broadcastChannel(`shop:${shopId}`, 'update', payload);
+}
+
 function activeCount(shopId) {
-  const set = listeners.get(shopId);
+  const set = listeners.get(`shop:${shopId}`) || listeners.get(shopId);
   return set ? set.size : 0;
 }
 
-module.exports = { subscribe, broadcast, activeCount };
+module.exports = {
+  subscribe,
+  broadcast,
+  subscribeChannel,
+  broadcastChannel,
+  activeCount
+};
