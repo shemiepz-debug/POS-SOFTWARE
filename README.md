@@ -1,83 +1,95 @@
-# POS Tracker — Cloud Server (Super Admin Panel + Multi-Device Sync)
+# POS Tracker — Multi-Tenant / Multi-Branch All-Platform Repository
 
-Deploy this on Railway (or any host that gives you a Postgres database and
-runs Node). It does two jobs:
-1. Lets every shop's data be reached from more than one device (phone +
-   tablet + desktop all seeing the same sales/products/customers).
-2. Gives you a Super Admin Panel to see every shop, suspend one (kill
-   switch), and flag it for a required update.
+Production-grade **Multi-Tenant, Multi-Branch POS Platform** with PostgreSQL Row-Level Security (RLS), granular RBAC, rotating refresh tokens, offline-first outbox/delta sync, Super Admin governance, and automated builds for **Web, Android APK, iOS IPA, and Windows Desktop EXE**.
 
-## Deploy to Railway
-1. Push this `server/` folder to its own GitHub repo.
-2. railway.app → New Project → Deploy from GitHub repo → pick that repo.
-3. In the same project: **+ New → Database → Add PostgreSQL**. Railway
-   automatically sets `DATABASE_URL` on your service — you don't need to
-   copy/paste it yourself.
-4. On your service, add these Variables:
-   - `JWT_SECRET` — any long random string (used to sign admin login tokens)
-   - `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD` — only needed once, for seeding (see below)
-5. Railway gives your service a public URL like `https://pos-software-production-2ea4918b.up.railway.app`.
-   That's the "Server Address" you paste into the POS app's
-   Settings → Offline & Future Sync → Cloud Server Connection.
-6. Run the one-time setup commands (Railway's dashboard has a "Run a
-   command" / shell option, or run locally against `DATABASE_URL` from
-   Railway's Variables tab):
+**Cloud Server URL:** `https://pos-software-production-2ea4918b.up.railway.app`
+
+---
+
+## Repository Structure
+
+| Path | Description |
+| :--- | :--- |
+| `.github/workflows/build-all.yml` | Builds Android `.apk`, iOS `.ipa`, and Windows `.exe` in one run |
+| `.github/workflows/build-android.yml` | Builds Android Debug & Release `.apk` only |
+| `.github/workflows/build-ios.yml` | Builds unsigned iOS `.ipa` via XcodeGen on macOS runner |
+| `.github/workflows/test-multi-tenant.yml` | Spins up PostgreSQL 16 and runs RLS, RBAC, Sync & latency tests on every push |
+| `server/` | Node.js + Express + PostgreSQL v1 (legacy) & v2 (Multi-Tenant RLS) backend + `/admin` UI |
+| `web/index.html` | Single-file Web POS + Super Admin portal (source of truth for all clients) |
+| `android/` | Native Android Kotlin WebView project |
+| `ios/` | Native iOS Swift WKWebView + XcodeGen project |
+| `desktop-electron/` | Windows / macOS / Linux Electron app + license generator |
+| `scripts/` | `sync-web.js` (copies `web/index.html` to all targets) & `test-all.js` (syntax/integrity checks) |
+
+---
+
+## How to Upload All Files to GitHub
+
+### Method A: Windows PowerShell / CMD (Recommended — Uploads All Files Including `.github/`)
+1. Extract `POSTracker-GitHub-Complete.zip` into a folder (e.g. `C:\POS-Tracker`).
+2. Create an empty repository on GitHub (do **not** add a README or `.gitignore`).
+3. Open **PowerShell** inside `C:\POS-Tracker` and run:
+   ```powershell
+   git init
+   git add .
+   git commit -m "Multi-Tenant POS Tracker v2 (All Platforms + RLS + Actions)"
+   git branch -M main
+   git remote add origin https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git
+   git push -u origin main
    ```
-   npm install
-   npm run migrate        # creates the tables
-   npm run seed-admin     # creates your super-admin login (reads SUPER_ADMIN_EMAIL/PASSWORD)
+
+### Method B: GitHub Web Browser (Drag-and-Drop)
+> **Important:** Browser drag-and-drop often skips hidden folders starting with a dot (`.github`, `.gitignore`) and limits uploads to 100 files at a time.
+1. Extract `POSTracker-GitHub-Complete.zip` on your PC.
+2. In your GitHub repo, click **uploading an existing file** (or **Add file -> Upload files**).
+3. Drag and drop **`android`**, **`desktop-electron`**, **`ios`**, **`scripts`**, **`server`**, **`web`**, and **`README.md`** into the upload box (under 100 files total), then click **Commit changes**.
+4. To add the 4 workflow files inside `.github/workflows/`:
+   * Click **Add file -> Create new file**.
+   * Type `.github/workflows/build-all.yml` as the filename, paste its contents from the extracted folder, and click **Commit changes**.
+   * Repeat for `.github/workflows/build-android.yml`, `.github/workflows/build-ios.yml`, and `.github/workflows/test-multi-tenant.yml`.
+
+---
+
+## Railway Cloud Server Deployment
+
+1. Open your Railway project -> connect your GitHub repository.
+2. Go to **Service Settings -> Source -> Root Directory** and set it to:
+   ```text
+   server
    ```
-7. Open `https://pos-software-production-2ea4918b.up.railway.app/admin/` and sign in with the
-   super-admin email/password you just seeded.
+3. Attach a **PostgreSQL** service in the same Railway project (`DATABASE_URL` is injected automatically).
+4. Add these **Variables** to your server service:
+   * `JWT_SECRET` — a long random string (32+ characters)
+   * `ENFORCE_RLS_ROLE` — `true` (drops query privileges to `pos_app_user` with `NOBYPASSRLS`)
+   * `SUPER_ADMIN_EMAIL` — your Super Admin login email
+   * `SUPER_ADMIN_PASSWORD` — your strong Super Admin password
+   * `PUBLIC_SERVER_URL` — your Railway public domain URL
+5. Deploy! On boot, `server/index.js` runs `001_multi_tenant_schema_and_rls.sql` and `002_backfill_from_legacy_shops.sql` automatically with zero downtime.
 
-## What I actually tested (not just wrote)
-I ran a real Postgres database and this server locally and tested, through
-real HTTP requests and a real browser:
-- Admin login (right/wrong password), shop list, suspend/unsuspend,
-  force-update toggle, delete, audit log — all through the Super Admin
-  Panel's UI.
-- A shop created on "Device A", its data pushed to the server, and
-  "Device B" (after restoring Device A's backup, which carries the same
-  server shop-id and key) pulling that same data on open.
-- Suspending a shop from the Super Admin Panel actually locked "Device B"
-  out within one manual sync (and it polls automatically every 20s even
-  with no local changes).
+---
 
-## Honest limits of this v1
-- **Conflict handling is "last write wins"**, not a real merge. If two
-  devices are both used at the same time for the same shop and both go
-  offline-then-online, whichever pushes last overwrites the other's
-  changes from that session. Fine for "one active register, synced to the
-  cloud for backup/reporting", not yet safe for "two cashiers ringing up
-  sales simultaneously on two devices". Tell me if you need real
-  multi-device-at-once support — it's a bigger change (per-record syncing
-  instead of one big blob).
-- **"Force Update" has no real update mechanism for the web/Android
-  build** — there's no app store or installer to push through. Turning it
-  on just blocks the terminal with a message asking the shop to contact
-  you; you'd still need to manually get them a newer `POS_Tracker.html` or
-  APK. The Electron desktop build is the only one with a true auto-updater
-  (via `electron-updater`), covered in its own README.
-- **The whole shop's data moves as one JSON blob**, not individual tables
-  per sale/product. This was a deliberate choice to keep the server a thin
-  sync layer rather than rewriting the entire app's data model — it works
-  well up to a reasonably large shop's history, but isn't built for
-  reporting across thousands of shops' worth of data on the server side.
-- No rate limiting, no email verification, no password-reset-by-email for
-  the super admin (if you lose that password, reseed it from the Railway
-  shell with `npm run seed-admin` again).
+## Building Android APK, iOS IPA & Windows EXE on GitHub Actions
 
-## Owner Email Reports (Daily Closing & Last-Day-of-Month Closing)
-After deploying, run `npm install` and `npm run migrate` (creates `email_report_logs`), then add either SMTP variables OR a Resend API key to Railway Variables:
+1. Open your GitHub repository -> click the **Actions** tab.
+2. Select **Build All Platforms (Android APK + iOS IPA + Windows EXE)** -> click **Run workflow**.
+3. Wait ~5-8 minutes for all jobs to turn green, then scroll to **Artifacts** to download:
+   * `POS-Tracker-Android-APK` (`Debug.apk` & `Release.apk`)
+   * `POS-Tracker-iOS-IPA` (`POS-Tracker-iOS-Unsigned.ipa`)
+   * `POS-Tracker-Windows-EXE` (Windows NSIS installer `.exe`)
 
-### Option A: Gmail / Zoho / Outlook / Custom SMTP
-- `SMTP_HOST` = `smtp.gmail.com`
-- `SMTP_PORT` = `465`
-- `SMTP_SECURE` = `true`
-- `SMTP_USER` = `yourshop@gmail.com`
-- `SMTP_PASS` = your 16-character Google App Password
-- `SMTP_FROM` = `POS Tracker <yourshop@gmail.com>`
+---
 
-### Option B: Resend API
-- `RESEND_API_KEY` = `re_xxxxxxxxx`
-- `SMTP_FROM` = `POS Tracker <reports@yourdomain.com>`
+## Running Tests & Updating the Frontend Locally
+
+```bash
+# Sync web/index.html into android/, ios/, desktop-electron/, and server/public/app.html
+node scripts/sync-web.js
+
+# Run static verification across all HTML & server modules
+node scripts/test-all.js
+
+# Run full PostgreSQL RLS, RBAC, Sync & p95 latency tests
+cd server
+npm install
+DATABASE_URL="postgres://..." npm run test:mt
+```

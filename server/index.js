@@ -13,12 +13,20 @@ app.use(requestIdMiddleware);
 app.use(cors());
 app.use(express.json({ limit: '15mb' }));
 
+const BUILD_VERSION = 'v6.0-unified';
 const PUBLIC_SERVER_URL = process.env.PUBLIC_SERVER_URL || 'https://pos-software-production-2ea4918b.up.railway.app';
 const DEFAULT_SA_USER = (process.env.SUPER_ADMIN_USERNAME || process.env.SUPER_ADMIN_EMAIL || 'superadmin').trim().toLowerCase();
 const DEFAULT_SA_PASSWORD = process.env.SUPER_ADMIN_PASSWORD || 'Admin@2026';
 
 let dbReady = false;
 let dbError = null;
+
+function setNoCache(res) {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  res.setHeader('Surrogate-Control', 'no-store');
+}
 
 async function bootstrapDatabase() {
   try {
@@ -49,23 +57,31 @@ async function bootstrapDatabase() {
   }
 }
 
-app.get('/health', (req, res) => res.json({
-  ok: true,
-  serverUrl: PUBLIC_SERVER_URL,
-  multiTenantV2: true,
-  dbReady,
-  dbError,
-  uptimeSec: Math.round(process.uptime()),
-  requestId: req.requestId
-}));
+app.get('/health', (req, res) => {
+  setNoCache(res);
+  res.json({
+    ok: true,
+    buildVersion: BUILD_VERSION,
+    serverUrl: PUBLIC_SERVER_URL,
+    multiTenantV2: true,
+    dbReady,
+    dbError,
+    uptimeSec: Math.round(process.uptime()),
+    requestId: req.requestId
+  });
+});
 
-app.get('/api/client-config', (req, res) => res.json({
-  ok: true,
-  serverUrl: PUBLIC_SERVER_URL,
-  multiTenantV2: true,
-  suspended: false,
-  forceUpdate: false
-}));
+app.get('/api/client-config', (req, res) => {
+  setNoCache(res);
+  res.json({
+    ok: true,
+    buildVersion: BUILD_VERSION,
+    serverUrl: PUBLIC_SERVER_URL,
+    multiTenantV2: true,
+    suspended: false,
+    forceUpdate: false
+  });
+});
 
 // Legacy v1 single-store JSONB sync routes (100% backward compatible)
 app.use('/api/shops', require('./routes/shops'));
@@ -77,9 +93,12 @@ app.use('/api/v2/super-admin', require('./routes/v2/super-admin'));
 app.use('/api/v2', require('./routes/v2/tenant-admin'));
 app.use('/api/v2/sync', require('./routes/v2/sync'));
 
-// Serves the Super Admin Panel at /admin and the Unified POS + Super Admin Web App at /
-app.use('/admin', express.static(path.join(__dirname, 'public')));
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'app.html')));
+// Serves the Super Admin Panel at /admin and the Unified POS + Super Admin Web App at / with NO-CACHE headers
+app.use('/admin', (req, res, next) => { setNoCache(res); next(); }, express.static(path.join(__dirname, 'public'), { etag: false, lastModified: false, maxAge: 0 }));
+app.get('/', (req, res) => {
+  setNoCache(res);
+  res.sendFile(path.join(__dirname, 'public', 'app.html'));
+});
 
 app.use((err, req, res, next) => {
   console.error(`[${req.requestId || '-'}]`, err);
@@ -89,7 +108,7 @@ app.use((err, req, res, next) => {
 if (require.main === module) {
   const port = Number(process.env.PORT) || 8080;
   app.listen(port, '0.0.0.0', () => {
-    console.log('POS Tracker server listening on 0.0.0.0:' + port);
+    console.log(`POS Tracker server (${BUILD_VERSION}) listening on 0.0.0.0:${port}`);
     bootstrapDatabase();
   });
 }

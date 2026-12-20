@@ -33,6 +33,11 @@ assert(webHtml.includes('_PinPad') && webHtml.includes('_PatternPad'), 'web/inde
 assert(webHtml.includes('superadmin'), 'web/index.html configures reset Super Admin username');
 assert(!webHtml.includes('shamiepz@gmail.com'), 'legacy Super Admin email removed from web/index.html');
 assert(webHtml.includes('_SuperAdminPortal'), 'web/index.html includes unified Super Admin portal');
+assert(webHtml.includes('_setServerUrl'), 'web/index.html includes editable Server URL config');
+assert(webHtml.includes('onSwipeStart'), 'web/index.html includes swipeable staff login selector');
+assert(webHtml.includes('handleCreateBrand'), 'web/index.html moves Brand/Shop creation inside Super Admin');
+assert(fs.existsSync(path.join(root, 'railway.json')), 'Root railway.json exists for unified monorepo deploy');
+assert(fs.existsSync(path.join(root, 'package.json')), 'Root package.json exists for unified monorepo deploy');
 
 // Parse every inline <script> block using Node's V8 compiler
 const scriptRegex = /<script>([\s\S]*?)<\/script>/g;

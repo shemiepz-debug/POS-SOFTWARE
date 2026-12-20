@@ -108,6 +108,163 @@ router.get('/shops', async (req, res) => {
   res.json({ shops: r.rows });
 });
 
+
+// Create a Brand / Shop + Initial Branch + Owner Admin directly from Super Admin
+router.post('/shops', async (req, res) => {
+  const {
+    name, nameAr, address, phone, branchName,
+    ownerName, ownerUsername, ownerPin, ownerAuthType
+  } = req.body || {};
+
+  const cleanShopName = String(name || '').trim();
+  const cleanOwnerName = String(ownerName || '').trim();
+  const cleanOwnerUser = String(ownerUsername || '').trim().toLowerCase();
+
+  if (!cleanShopName) return res.status(400).json({ error: 'Brand / Shop name is required.' });
+  if (!cleanOwnerName) return res.status(400).json({ error: 'Owner full name is required.' });
+  if (!/^[a-z0-9._-]{3,}$/.test(cleanOwnerUser)) {
+    return res.status(400).json({ error: 'Owner username needs 3+ letters, numbers, dot, dash, or underscore.' });
+  }
+  const cred = validateShopCredential(ownerPin, ownerAuthType || 'pin');
+  if (cred.error) return res.status(400).json({ error: cred.error });
+
+  const id = 'shop_' + crypto.randomBytes(9).toString('hex');
+  const apiKey = crypto.randomBytes(24).toString('hex');
+  const nowIso = new Date().toISOString();
+  const firstBranch = String(branchName || cleanShopName).trim();
+
+  const ownerEmp = {
+    id: `emp-${Date.now()}`,
+    name: cleanOwnerName,
+    username: cleanOwnerUser,
+    email: `${cleanOwnerUser}@postracker.kw`,
+    phone: String(phone || '').trim(),
+    role: 'Admin',
+    status: 'Active',
+    authType: cred.authType,
+    hourlyRate: 0,
+    branchId: 'br-1',
+    shifts: 0,
+    hours: 0,
+    tips: 0,
+    ...hashStaffCredential(cred.value),
+    pwDefault: false
+  };
+
+  const initialData = {
+    settings: {
+      storeName: cleanShopName,
+      storeNameAr: String(nameAr || cleanShopName).trim(),
+      storeAddress: String(address || '').trim(),
+      storePhone: String(phone || '').trim(),
+      currency: 'KWD',
+      currencySymbol: 'د.ك',
+      taxRate: 0,
+      receiptFooter: 'Thank you for shopping with us! | شكراً لتسوقكم معنا',
+      logoBase64: '',
+      activeBranchId: 'br-1',
+      serverSync: {
+        enabled: true,
+        endpointUrl: process.env.PUBLIC_SERVER_URL || 'https://pos-software-production-2ea4918b.up.railway.app',
+        apiKey,
+        shopServerId: id,
+        lastSyncVersion: 1,
+        lastSyncedAt: nowIso
+      },
+      dashboardConfig: {
+        defaultPeriod: 'monthly',
+        showKpis: true,
+        showTrendChart: true,
+        showTopInvoices: true,
+        showTopProducts: true,
+        showTopSalespersons: true
+      }
+    },
+    features: {
+      tablesDineIn: false,
+      foodDrinksSplit: true,
+      sidesModifiers: true,
+      holdRecallAndReturn: true,
+      allowSalesEditDelete: true,
+      allowPurchasesEditDelete: true,
+      catalogDisplay: true,
+      customerDisplay: true,
+      expiryAndStockCounts: true,
+      productVariants: true,
+      labourPayout: true,
+      cashBookAndCredit: true
+    },
+    branches: [{ id: 'br-1', name: firstBranch, city: '', phone: String(phone || '').trim(), active: true }],
+    employees: [ownerEmp],
+    categories: [
+      { id: 'cat-food', name: 'Food', nameAr: 'أطعمة', color: '#9E2A2B', discount: 0 },
+      { id: 'cat-drinks', name: 'Drinks', nameAr: 'مشروبات', color: '#4A181D', discount: 0 }
+    ],
+    products: [],
+    customers: [{ id: 'cust-walkin', name: 'Walk-in Customer', phone: '', email: '', category: 'General', balance: 0 }],
+    suppliers: [],
+    sales: [],
+    purchases: [],
+    heldBills: [],
+    tables: [],
+    auth: { enabled: true, autoLockMinutes: 10 },
+    shift: { isOpen: true, openedBy: cleanOwnerName, openedAt: nowIso, openingCash: 0, closedHistory: [] },
+    auditLogs: [{ id: `aud-${Date.now()}`, timestamp: nowIso, user: req.adminEmail, role: 'Super Admin', action: 'BRAND_CREATED', details: `${cleanShopName} (Owner: ${cleanOwnerUser})` }]
+  };
+
+  await pool.query(
+    'INSERT INTO shops (id, name, api_key, data, version, last_synced_at) VALUES ($1,$2,$3,$4,1,now())',
+    [id, cleanShopName, apiKey, initialData]
+  );
+  await audit(req.adminEmail, 'BRAND_CREATED', id, `${cleanShopName} (Owner: ${cleanOwnerUser}, ${cred.authType})`);
+
+  const syncCode = 'POS-' + Buffer.from(JSON.stringify({ id, key: apiKey })).toString('base64');
+  res.status(201).json({
+    ok: true,
+    shop: { id, name: cleanShopName, version: 1, staff_count: 1, product_count: 0, sales_count: 0, suspended: false, force_update: false },
+    apiKey,
+    syncCode
+  });
+});
+
+// Bootstrap a cloud shop onto a POS terminal (returns apiKey + data + syncCode for Super Admin)
+router.get('/shops/:id/bootstrap', async (req, res) => {
+  const r = await pool.query('SELECT id, name, api_key, data, version, suspended, suspend_reason, force_update FROM shops WHERE id=$1', [req.params.id]);
+  const shop = r.rows[0];
+  if (!shop) return res.status(404).json({ error: 'Shop not found.' });
+  const syncCode = 'POS-' + Buffer.from(JSON.stringify({ id: shop.id, key: shop.api_key })).toString('base64');
+  res.json({
+    ok: true,
+    id: shop.id,
+    name: shop.name,
+    apiKey: shop.api_key,
+    syncCode,
+    version: Number(shop.version),
+    data: shop.data || {},
+    suspended: !!shop.suspended,
+    suspendReason: shop.suspend_reason || '',
+    forceUpdate: !!shop.force_update
+  });
+});
+
+// Add a branch to a shop from Super Admin
+router.post('/shops/:id/branches', async (req, res) => {
+  const { name, city, phone } = req.body || {};
+  const cleanName = String(name || '').trim();
+  if (!cleanName) return res.status(400).json({ error: 'Branch name is required.' });
+  const r = await pool.query('SELECT * FROM shops WHERE id=$1', [req.params.id]);
+  const shop = r.rows[0];
+  if (!shop) return res.status(404).json({ error: 'Shop not found.' });
+  const data = shop.data && typeof shop.data === 'object' ? { ...shop.data } : {};
+  const branches = Array.isArray(data.branches) ? [...data.branches] : [];
+  const newBr = { id: 'br-' + Date.now().toString(36), name: cleanName, city: String(city || '').trim(), phone: String(phone || '').trim(), active: true };
+  data.branches = [...branches, newBr];
+  const upd = await pool.query('UPDATE shops SET data=$1, version=version+1, updated_at=now(), last_synced_at=now() WHERE id=$2 RETURNING version', [data, req.params.id]);
+  await audit(req.adminEmail, 'BRANCH_ADDED', req.params.id, cleanName);
+  realtime.broadcast(req.params.id, { version: Number(upd.rows[0].version), updatedBy: 'super_admin' });
+  res.json({ ok: true, branch: newBr, branches: data.branches, version: Number(upd.rows[0].version) });
+});
+
 router.post('/shops/:id/suspend', async (req, res) => {
   const { suspended, reason } = req.body;
   const r = await pool.query(

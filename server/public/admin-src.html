@@ -150,12 +150,17 @@
       <button type="button" class="btn-ghost btn-sm" onclick="closeLoginServerDrawer()">Close</button>
     </div>
     <div class="card" style="padding:14px;margin:0">
-      <div class="kpi-label">Endpoint</div>
+      <div class="kpi-label">Server Endpoint URL (Editable)</div>
       <div id="loginSrvUrl" class="code-box" style="margin-top:6px">••••••••••••••••••••••••</div>
-      <div class="row" style="margin-top:8px">
-        <button type="button" class="btn-ghost btn-sm" onclick="toggleServerUrlMask('loginSrvUrl', this)">Reveal URL</button>
-        <button type="button" class="btn-ghost btn-sm" onclick="copyServerUrl()">Copy URL</button>
-        <button type="button" class="btn-primary btn-sm" onclick="checkServerHealth('loginHealthBox')">Test Health</button>
+      <div class="field" style="margin-top:10px;margin-bottom:8px">
+        <label>Edit Server URL</label>
+        <input id="loginSrvEdit" type="url" placeholder="https://your-server.up.railway.app">
+      </div>
+      <div class="row">
+        <button type="button" class="btn-primary btn-sm" onclick="saveCustomServerUrl('loginSrvEdit','loginHealthBox')">Save URL</button>
+        <button type="button" class="btn-ghost btn-sm" onclick="resetCustomServerUrl('loginHealthBox')">Reset Default</button>
+        <button type="button" class="btn-ghost btn-sm" onclick="toggleServerUrlMask('loginSrvUrl', this)">Reveal</button>
+        <button type="button" class="btn-ghost btn-sm" onclick="checkServerHealth('loginHealthBox')">Test Health</button>
       </div>
     </div>
     <div id="loginHealthBox" class="card" style="padding:14px;margin:0;font-size:12px;color:var(--muted)">
@@ -243,6 +248,32 @@
         </section>
 
         <section id="tab-shops" class="section">
+          <div id="brandMsg"></div>
+          <div class="card">
+            <div class="card-head">
+              <div><h3 class="card-title">Create New Brand / Shop</h3><div class="card-sub">All brand &amp; branch creation is controlled exclusively from Super Admin</div></div>
+            </div>
+            <form id="createBrandForm">
+              <div class="grid3">
+                <input id="brShopName" placeholder="Brand / Shop Name *" required>
+                <input id="brShopNameAr" placeholder="Brand Name in Arabic (optional)">
+                <input id="brBranchName" placeholder="First Branch Name (e.g. Main Branch)">
+                <input id="brPhone" placeholder="Phone (optional)">
+                <input id="brAddress" placeholder="Address (optional)">
+                <input id="brOwnerName" placeholder="Owner Full Name *" required>
+                <input id="brOwnerUser" placeholder="Owner Username (e.g. owner01) *" required>
+                <select id="brOwnerAuth" onchange="toggleBrAuth()">
+                  <option value="pin">Owner Login: 6-Digit PIN</option>
+                  <option value="pattern">Owner Login: Pattern Lock</option>
+                </select>
+                <input id="brOwnerPin" inputmode="numeric" maxlength="6" placeholder="Owner 6-Digit PIN (e.g. 123456) *">
+              </div>
+              <div id="brPatHint" class="muted-sm" style="display:none;margin-top:8px">Enter pattern dots separated by dash (e.g. <code>pat:0-1-2-5</code>) in the field below: <input id="brOwnerPat" placeholder="pat:0-1-2-5" style="max-width:220px;margin-left:6px;display:inline-block"></div>
+              <div style="margin-top:12px;text-align:right">
+                <button type="submit" class="btn-primary">+ Create Brand / Shop</button>
+              </div>
+            </form>
+          </div>
           <div class="card">
             <div class="card-head">
               <div><h3 class="card-title">Shops &amp; Staff Control</h3><div class="card-sub">Search shops, manage staff usernames/PINs, suspend terminals, or push updates</div></div>
@@ -361,11 +392,19 @@
               <button class="btn-primary btn-sm" onclick="runServerDiagnostics()">Run Live Diagnostics</button>
             </div>
             <div class="field">
-              <label>Server Base URL</label>
+              <label>Active Server Base URL</label>
               <div id="dashSrvUrl" class="code-box">••••••••••••••••••••••••••••••••••••••••</div>
               <div class="row" style="margin-top:8px">
                 <button type="button" class="btn-ghost btn-sm" onclick="toggleServerUrlMask('dashSrvUrl', this)">Reveal URL</button>
                 <button type="button" class="btn-ghost btn-sm" onclick="copyServerUrl()">Copy URL</button>
+              </div>
+            </div>
+            <div class="field" style="margin-top:14px">
+              <label>Edit Server URL (Saved Locally)</label>
+              <div class="row">
+                <input id="dashSrvEdit" type="url" placeholder="https://your-server.up.railway.app" style="flex:1;min-width:240px">
+                <button type="button" class="btn-primary btn-sm" onclick="saveCustomServerUrl('dashSrvEdit','srvDiagBox')">Save Server URL</button>
+                <button type="button" class="btn-ghost btn-sm" onclick="resetCustomServerUrl('srvDiagBox')">Reset Default</button>
               </div>
             </div>
             <div id="srvDiagBox" class="code-box" style="margin-top:10px;color:var(--muted)">Press "Run Live Diagnostics" to test /health and v2 telemetry.</div>
@@ -421,8 +460,42 @@
 
 <script>
 const FIXED_SERVER_URL = 'https://pos-software-production-2ea4918b.up.railway.app';
-const API_BASE = (window.location.origin && window.location.origin.startsWith('http')) ? '' : FIXED_SERVER_URL;
-const DISPLAY_SERVER_URL = API_BASE || window.location.origin || FIXED_SERVER_URL;
+function getDefaultServerUrl() {
+  return (window.location.origin && window.location.origin.startsWith('http')) ? window.location.origin : FIXED_SERVER_URL;
+}
+function getApiBase() {
+  const custom = (localStorage.getItem('sa_custom_server_url') || '').trim().replace(/\/+$/, '');
+  if (custom) return custom;
+  return (window.location.origin && window.location.origin.startsWith('http')) ? '' : FIXED_SERVER_URL;
+}
+function getDisplayServerUrl() {
+  const custom = (localStorage.getItem('sa_custom_server_url') || '').trim().replace(/\/+$/, '');
+  return custom || getDefaultServerUrl();
+}
+function saveCustomServerUrl(inputId, feedbackId) {
+  const raw = ($(inputId).value || '').trim().replace(/\/+$/, '');
+  if (!raw || !/^https?:\/\//i.test(raw)) {
+    $(feedbackId).innerHTML = '<div class="err">Enter a valid http:// or https:// Server URL.</div>';
+    return;
+  }
+  localStorage.setItem('sa_custom_server_url', raw);
+  localStorage.setItem('pos_tracker_custom_server_url', raw);
+  syncServerInputs();
+  $(feedbackId).innerHTML = `<div class="okmsg">Server URL saved! Active endpoint updated.</div>`;
+}
+function resetCustomServerUrl(feedbackId) {
+  localStorage.removeItem('sa_custom_server_url');
+  localStorage.removeItem('pos_tracker_custom_server_url');
+  syncServerInputs();
+  $(feedbackId).innerHTML = '<div class="okmsg">Server URL reset to default.</div>';
+}
+function syncServerInputs() {
+  const cur = getDisplayServerUrl();
+  if ($('loginSrvEdit')) $('loginSrvEdit').value = cur;
+  if ($('dashSrvEdit')) $('dashSrvEdit').value = cur;
+  if ($('loginSrvUrl') && $('loginSrvUrl').dataset.shown === '1') $('loginSrvUrl').textContent = cur;
+  if ($('dashSrvUrl') && $('dashSrvUrl').dataset.shown === '1') $('dashSrvUrl').textContent = cur;
+}
 
 let TOKEN = sessionStorage.getItem('sa_token') || '';
 let SA_USER = sessionStorage.getItem('sa_email') || '';
@@ -448,12 +521,12 @@ function closeLoginServerDrawer() { $('loginServerDrawer').style.display = 'none
 function toggleServerUrlMask(elId, btn) {
   const el = $(elId);
   const revealed = el.dataset.shown === '1';
-  el.textContent = revealed ? '••••••••••••••••••••••••••••••••••••••••' : DISPLAY_SERVER_URL;
+  el.textContent = revealed ? '••••••••••••••••••••••••••••••••••••••••' : getDisplayServerUrl();
   el.dataset.shown = revealed ? '0' : '1';
   btn.textContent = revealed ? 'Reveal URL' : 'Hide URL';
 }
 function copyServerUrl() {
-  if (navigator.clipboard) navigator.clipboard.writeText(DISPLAY_SERVER_URL).catch(() => {});
+  if (navigator.clipboard) navigator.clipboard.writeText(getDisplayServerUrl()).catch(() => {});
 }
 
 const PAT_SZ = 216, PAT_STEP = 72, PAT_HALF = 36, PAT_HIT_R = 29;
@@ -528,7 +601,7 @@ function bindPatEvents() {
 async function api(path, opts) {
   opts = opts || {};
   opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}, TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {});
-  const res = await fetch(API_BASE + path, opts);
+  const res = await fetch(getApiBase() + path, opts);
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error || ('Request failed (' + res.status + ')'));
   return body;
@@ -608,7 +681,7 @@ async function checkServerHealth(boxId) {
   box.innerHTML = 'Checking live server health...';
   const t0 = performance.now();
   try {
-    const res = await fetch(API_BASE + '/health');
+    const res = await fetch(getApiBase() + '/health');
     const ms = Math.round(performance.now() - t0);
     const h = await res.json();
     box.innerHTML = `<div><span class="pill ${h.ok ? 'pill-ok' : 'pill-bad'}">${h.ok ? 'ONLINE' : 'ERROR'}</span> <span class="muted-sm">${ms} ms</span></div>` +
@@ -623,7 +696,7 @@ async function runServerDiagnostics() {
   const t0 = performance.now();
   try {
     const [hRes, tel] = await Promise.all([
-      fetch(API_BASE + '/health').then(r => r.json()),
+      fetch(getApiBase() + '/health').then(r => r.json()),
       api('/api/v2/super-admin/telemetry').catch(() => ({ telemetry: {} }))
     ]);
     const ms = Math.round(performance.now() - t0);
@@ -670,6 +743,8 @@ function renderShopsTable() {
     <td class="muted-sm">${fmtDate(s.last_synced_at)}</td>
     <td class="row">
       <button class="btn-primary btn-sm" onclick="openStaffModal('${escapeHtml(s.id)}','${escapeHtml(s.name)}')">Staff (${s.staff_count || 0})</button>
+      ${compact ? '' : `
+      <button class="btn-ghost btn-sm" onclick="copyShopSyncCode('${escapeHtml(s.id)}','${escapeHtml(s.name)}')">Sync Code</button>`}
       ${compact ? '' : `
       <button class="btn-ghost btn-sm" onclick="toggleSuspend('${escapeHtml(s.id)}',${!s.suspended})">${s.suspended ? 'Unsuspend' : 'Suspend'}</button>
       <button class="btn-warn btn-sm" onclick="toggleForce('${escapeHtml(s.id)}',${!s.force_update})">${s.force_update ? 'Clear Update' : 'Force Update'}</button>
@@ -936,6 +1011,55 @@ window.removeStaff = async (empId, username) => {
     await loadStaffList(); loadShops();
   } catch (err) { $('staffMsg').innerHTML = '<div class="err">' + escapeHtml(err.message) + '</div>'; }
 };
+
+
+function toggleBrAuth() {
+  const isPat = $('brOwnerAuth').value === 'pattern';
+  $('brOwnerPin').style.display = isPat ? 'none' : 'block';
+  $('brOwnerPin').required = !isPat;
+  $('brPatHint').style.display = isPat ? 'block' : 'none';
+}
+
+$('createBrandForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('brandMsg').innerHTML = '';
+  const authType = $('brOwnerAuth').value;
+  const pinVal = authType === 'pattern' ? ($('brOwnerPat').value || '').trim() : ($('brOwnerPin').value || '').replace(/\D/g, '');
+  try {
+    const r = await api('/api/admin/shops', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: $('brShopName').value.trim(),
+        nameAr: $('brShopNameAr').value.trim(),
+        branchName: $('brBranchName').value.trim(),
+        phone: $('brPhone').value.trim(),
+        address: $('brAddress').value.trim(),
+        ownerName: $('brOwnerName').value.trim(),
+        ownerUsername: $('brOwnerUser').value.trim().toLowerCase(),
+        ownerAuthType: authType,
+        ownerPin: pinVal
+      })
+    });
+    $('createBrandForm').reset();
+    toggleBrAuth();
+    $('brandMsg').innerHTML = `<div class="okmsg">Created brand <b>${escapeHtml(r.shop.name)}</b>! Terminal Sync Code:<div style="margin-top:6px"><input readonly value="${escapeHtml(r.syncCode)}" onclick="this.select()"></div></div>`;
+    loadShops();
+  } catch (err) {
+    $('brandMsg').innerHTML = '<div class="err">' + escapeHtml(err.message) + '</div>';
+  }
+});
+
+window.copyShopSyncCode = async (shopId, shopName) => {
+  try {
+    const r = await api('/api/admin/shops/' + shopId + '/bootstrap');
+    if (navigator.clipboard) await navigator.clipboard.writeText(r.syncCode).catch(() => {});
+    $('brandMsg').innerHTML = `<div class="okmsg">Sync Code for <b>${escapeHtml(shopName)}</b> (paste on any branch terminal):<div style="margin-top:6px"><input readonly value="${escapeHtml(r.syncCode)}" onclick="this.select()"></div></div>`;
+  } catch (err) {
+    $('brandMsg').innerHTML = '<div class="err">' + escapeHtml(err.message) + '</div>';
+  }
+};
+
+syncServerInputs();
 
 bindPatEvents();
 if (TOKEN) showMain();
