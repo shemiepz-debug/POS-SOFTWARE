@@ -1,0 +1,114 @@
+================================================================================
+POS TRACKER — GITHUB UPLOAD, RAILWAY DEPLOY & BUILD INSTRUCTIONS
+================================================================================
+
+WHAT IS IN THIS ZIP (83 FILES)
+------------------------------
+- .github/workflows/
+    build-all.yml             : Builds Android APK + iOS IPA + Windows EXE
+    build-android.yml         : Builds Android Debug & Release APK
+    build-ios.yml             : Builds unsigned iOS IPA on macOS runner
+    test-multi-tenant.yml     : Runs PostgreSQL 16 RLS, RBAC, Sync & p95 tests
+- server/                     : Node.js + Express + PostgreSQL (v1 + v2 RLS),
+                                migrations, rollback SQL, railway.json, /admin UI,
+                                MULTI_TENANT_RUNBOOK.md, automated test suite
+- web/index.html              : Single-file Web POS & Super Admin source of truth
+- android/                    : Native Kotlin Android WebView project
+- ios/                        : Native Swift WKWebView + XcodeGen project
+- desktop-electron/           : Windows / macOS / Linux Electron app + license tools
+- scripts/                    : sync-web.js & test-all.js
+- README.md & .gitignore
+
+================================================================================
+STEP 1: UPLOAD ALL FILES TO GITHUB
+================================================================================
+
+OPTION A — Windows PowerShell / CMD (RECOMMENDED — uploads .github/ automatically)
+--------------------------------------------------------------------------------
+1. Extract this ZIP to a folder on your PC (for example: C:\POS-Tracker).
+2. On GitHub, create a NEW empty repository (do NOT add README or .gitignore).
+3. Open PowerShell inside C:\POS-Tracker and run:
+
+   git init
+   git add .
+   git commit -m "Multi-Tenant POS Tracker v2 (All Platforms + RLS + Actions)"
+   git branch -M main
+   git remote add origin https://github.com/<YOUR_USERNAME>/<YOUR_REPO>.git
+   git push -u origin main
+
+OPTION B — GitHub Web Browser (Drag-and-Drop)
+--------------------------------------------------------------------------------
+NOTE: Browser drag-and-drop skips hidden dot-folders like .github/ and .gitignore.
+1. Extract this ZIP on your PC.
+2. Open your GitHub repository -> click "uploading an existing file"
+   (or "Add file" -> "Upload files").
+3. Drag and drop these items together into the upload box:
+     android
+     desktop-electron
+     ios
+     scripts
+     server
+     web
+     README.md
+     UPLOAD_AND_DEPLOY_INSTRUCTIONS.txt
+4. Click "Commit changes".
+5. Add the 4 GitHub Actions workflows manually:
+   - Click "Add file" -> "Create new file".
+   - Type: .github/workflows/build-all.yml
+   - Copy-paste the content of .github/workflows/build-all.yml from your extracted
+     folder and click "Commit changes".
+   - Repeat for:
+     * .github/workflows/build-android.yml
+     * .github/workflows/build-ios.yml
+     * .github/workflows/test-multi-tenant.yml
+
+================================================================================
+STEP 2: DEPLOY BACKEND SERVER ON RAILWAY
+================================================================================
+1. In Railway, connect your GitHub repository.
+2. Go to Service Settings -> Source -> Root Directory and set:
+     server
+   (Railway reads server/railway.json, starts "node index.js", and checks /health.)
+3. Attach a PostgreSQL service in the same Railway project (DATABASE_URL is automatic).
+4. Add these Variables to the server service:
+     JWT_SECRET            = <long random string, 32+ characters>
+     ENFORCE_RLS_ROLE      = true
+     SUPER_ADMIN_EMAIL     = <your Super Admin email>
+     SUPER_ADMIN_PASSWORD  = <your strong Super Admin password>
+     PUBLIC_SERVER_URL     = <your Railway public domain URL>
+5. Deploy. On startup, the server runs:
+     - 001_multi_tenant_schema_and_rls.sql
+     - 002_backfill_from_legacy_shops.sql
+   Legacy shops data remains untouched and v1 routes remain backward compatible.
+
+================================================================================
+STEP 3: RUN AUTOMATED TESTS & BUILD APK / IPA / EXE ON GITHUB ACTIONS
+================================================================================
+1. Open your GitHub repository -> click the "Actions" tab.
+2. Click "Test Multi-Tenant RLS, RBAC & Sync" -> "Run workflow" to verify
+   PostgreSQL RLS tenant/branch isolation, RBAC, outbox sync, and p95 latency.
+3. Click "Build All Platforms (Android APK + iOS IPA + Windows EXE)" ->
+   "Run workflow".
+4. After all jobs complete (~5-8 min), scroll to Artifacts to download:
+     - POS-Tracker-Android-APK  (Debug.apk & Release.apk)
+     - POS-Tracker-iOS-IPA      (POS-Tracker-iOS-Unsigned.ipa)
+     - POS-Tracker-Windows-EXE  (Windows NSIS .exe installer)
+
+================================================================================
+LOCAL UPDATE WORKFLOW
+================================================================================
+After editing web/index.html:
+   node scripts/sync-web.js
+   node scripts/test-all.js
+Then commit and push to GitHub.
+
+================================================================================
+SUPER ADMIN RESET CREDENTIALS (DEFAULT AFTER DEPLOY)
+================================================================================
+Username : superadmin
+Password : Admin@2026
+
+* Sign in to Super Admin (/admin or Super Admin tab in the app).
+* Server details are hidden behind the separate "Server" side tab/drawer.
+* Open "Account & Reset" in the left sidebar at any time to set your own custom
+  Super Admin username & password (persists across Railway restarts).

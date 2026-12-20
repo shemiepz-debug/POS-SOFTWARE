@@ -1,0 +1,35 @@
+{
+  "name": "pos-tracker-desktop",
+  "productName": "POS Tracker",
+  "version": "1.0.0",
+  "description": "POS Tracker - offline-first desktop POS",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "dependencies": {
+    "node-machine-id": "^1.1.12",
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^31.3.1",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.postracker.desktop",
+    "productName": "POS Tracker",
+    "files": ["electron/**/*", "app/**/*", "!**/*.map"],
+    "extraResources": [{ "from": "electron/public.pem", "to": "public.pem" }],
+    "win": { "target": "nsis" },
+    "linux": { "target": "AppImage" },
+    "mac": { "target": "dmg" },
+    "publish": [{
+      "provider": "github",
+      "owner": "YOUR_GITHUB_ORG",
+      "repo": "pos-tracker-releases",
+      "private": false
+    }]
+  }
+}
