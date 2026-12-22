@@ -1,0 +1,16 @@
+{
+  "name": "pos-tracker-unified",
+  "version": "7.0.0",
+  "private": true,
+  "description": "POS Tracker All-In-One Repository (Server + Web + Android + iOS + Desktop)",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "cd server && npm install --omit=dev",
+    "start": "node start-server.js",
+    "migrate": "cd server && npm run migrate",
+    "sync-web": "node scripts/sync-web.js",
+    "test": "node scripts/test-all.js"
+  }
+}

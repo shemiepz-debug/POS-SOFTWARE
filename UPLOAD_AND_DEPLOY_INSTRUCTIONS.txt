@@ -1,0 +1,44 @@
+================================================================================
+POS TRACKER v6.0 — ALL-IN-ONE UNIFIED REPOSITORY (SERVER + WEB + ANDROID + iOS + DESKTOP)
+================================================================================
+
+WHAT IS FIXED & INCLUDED IN THIS SINGLE ZIP
+-------------------------------------------
+1. Server Changes Now Reflect Automatically on Railway:
+   - Added root `package.json` and root `railway.json` (in addition to `server/railway.json`)
+     so Railway deploys `server/index.js` cleanly whether Root Directory is `/` OR `server`.
+   - Added strict `Cache-Control: no-store, no-cache` headers on `/` and `/admin` so browsers
+     and mobile WebViews never show stale cached HTML.
+   - `/health` now reports `"buildVersion": "v6.0-unified"` so you can verify live deploy status.
+
+2. Editable Server Details (Hidden in Separate "Server" Side Panel):
+   - Hidden from main Login and Dashboard screens.
+   - Click the side "Server" tab (Login) or sidebar "Server" menu (Dashboard) to Reveal,
+     Edit & Save a custom Server URL, Reset to Default, or Test Live Health.
+
+3. Brand / Shop Creation Moved 100% into Super Admin:
+   - Normal Shop Staff side is now LOGIN ONLY (no "Add shop" / "Set up shop" for staff).
+   - Create Brands/Shops + Branches + Owners directly inside Super Admin ("Brands, Shops & Staff").
+   - Click "Open Login" on any cloud/local brand to open it on the current device, or copy its
+     "Sync Code" to connect other branch tablets/phones.
+
+4. Swipeable Staff Selector + Single Auth Mode (PIN OR Pattern ONLY):
+   - On Staff Login, swipe left/right (or tap arrows/chips) to pick a staff profile.
+   - Only that staff member's configured 6-Digit PIN pad OR Pattern Lock grid is displayed
+     (never both, no toggle). Entering the PIN or drawing the Pattern signs in automatically.
+
+SUPER ADMIN DEFAULT CREDENTIALS
+-------------------------------
+Username : superadmin
+Password : Admin@2026
+(Change anytime inside Super Admin -> "Account & Reset" — persists across Railway restarts.)
+
+PUSH TO YOUR SINGLE GITHUB REPO (POWERSHELL / CMD)
+--------------------------------------------------
+1. Extract this ZIP into your repository folder.
+2. Run:
+   git add .
+   git commit -m "POS Tracker v6.0 unified (Swipe Staff Login, Editable Server, Brand Creation in Super Admin)"
+   git push origin main
+3. Railway automatically deploys the server (works with Root Directory `/` OR `server`).
+4. In GitHub -> Actions -> run "Build All Platforms (Android APK + iOS IPA + Windows EXE)".

@@ -1,0 +1,1668 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>POS Tracker · Super Admin</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%239e2a2b'/%3E%3Cpath d='M6 16V8h4a3 3 0 010 6H6m5 2l5-10' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f5f4f6;--surface:#ffffff;--surface-2:#faf9fa;--border:#e6e1e6;--border-strong:#d4cdd4;
+  --text:#1c181b;--muted:#6e6670;--faint:#9b939b;
+  --accent:#9e2a2b;--accent-hover:#842223;--accent-soft:#f6e7e7;
+  --ok:#1d7a4c;--ok-soft:#e3f3ea;--warn:#a86200;--warn-soft:#fcefd9;--bad:#b3261e;--bad-soft:#fbe4e2;--info:#2456a6;--info-soft:#e4ecfa;
+  --radius:12px;--radius-sm:8px;
+  --shadow:0 1px 2px rgba(25,12,18,.05),0 6px 20px rgba(25,12,18,.06);
+  --shadow-lg:0 24px 60px rgba(25,12,18,.22);
+  --focus:0 0 0 3px rgba(158,42,43,.28);
+  color-scheme:light;
+}
+[data-theme="dark"]{
+  --bg:#110e10;--surface:#1a161a;--surface-2:#201b20;--border:#2d262c;--border-strong:#3c343b;
+  --text:#f2edf0;--muted:#a69ca5;--faint:#7d747c;
+  --accent:#de6166;--accent-hover:#e87a7e;--accent-soft:#3a1f22;
+  --ok:#55c48b;--ok-soft:#173326;--warn:#f0b354;--warn-soft:#3a2a12;--bad:#ff8a84;--bad-soft:#3d1c1a;--info:#8ab2f0;--info-soft:#1b2a44;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35);--shadow-lg:0 24px 60px rgba(0,0,0,.6);--focus:0 0 0 3px rgba(222,97,102,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Arabic",Tahoma,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+a{color:var(--accent)}
+h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.01em}
+h1{font-size:22px}h2{font-size:16px}h3{font-size:14px}
+.muted{color:var(--muted)}.faint{color:var(--faint)}.small{font-size:12px}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+.row{display:flex;align-items:center;gap:10px}.row.wrap{flex-wrap:wrap}.spread{justify-content:space-between}
+.stack{display:flex;flex-direction:column;gap:12px}
+.grow{flex:1;min-width:0}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:6px}
+
+/* ---------- buttons & inputs ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface);cursor:pointer;white-space:nowrap;font-weight:550;transition:background .15s,border-color .15s,transform .05s}
+.btn:hover{background:var(--surface-2)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-hover)}
+.btn-ghost{background:transparent;border-color:transparent}
+.btn-ghost:hover{background:var(--surface-2)}
+.btn-danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+.btn-danger:hover{background:var(--bad-soft)}
+.btn-sm{height:30px;padding:0 10px;font-size:13px}
+.btn-icon{width:36px;padding:0}
+.btn-block{width:100%}
+.input,.select,.textarea{width:100%;height:38px;padding:0 12px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface);transition:border-color .15s,box-shadow .15s}
+.textarea{height:auto;min-height:72px;padding:10px 12px;resize:vertical}
+.input:focus,.select:focus,.textarea:focus{outline:none;border-color:var(--accent);box-shadow:var(--focus)}
+.input[aria-invalid="true"]{border-color:var(--bad)}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label,.label{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.01em}
+.field .hint{font-size:12px;color:var(--faint)}
+.field .err{font-size:12px;color:var(--bad)}
+.input-wrap{position:relative}
+.input-wrap .input{padding-right:58px}
+.input-wrap .toggle{position:absolute;right:4px;top:4px;height:30px;padding:0 8px;border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:12px;border-radius:6px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid .full{grid-column:1/-1}
+.checkbox{display:flex;align-items:center;gap:8px;font-size:13px}
+.checkbox input{width:16px;height:16px;accent-color:var(--accent)}
+
+/* ---------- badges, cards, tables ---------- */
+.badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--surface-2);color:var(--muted);border:1px solid var(--border);white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge-ok{color:var(--ok);background:var(--ok-soft);border-color:transparent}
+.badge-warn{color:var(--warn);background:var(--warn-soft);border-color:transparent}
+.badge-bad{color:var(--bad);background:var(--bad-soft);border-color:transparent}
+.badge-info{color:var(--info);background:var(--info-soft);border-color:transparent}
+.badge-plain::before{display:none}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--border)}
+.card-body{padding:18px}
+.card-flush{padding:0}
+.tbl-wrap{overflow:auto;-webkit-overflow-scrolling:touch}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;min-width:560px}
+.tbl th{position:sticky;top:0;background:var(--surface-2);text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--border);white-space:nowrap}
+.tbl td{padding:12px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tbody tr{transition:background .12s}
+.tbl tbody tr.clickable{cursor:pointer}
+.tbl tbody tr.clickable:hover{background:var(--surface-2)}
+.tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+.avatar{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--accent-soft);color:var(--accent);flex:none}
+.name{font-weight:600}
+.empty{padding:44px 20px;text-align:center;color:var(--muted)}
+.empty svg{width:40px;height:40px;opacity:.5;margin-bottom:8px}
+.empty strong{display:block;color:var(--text);margin-bottom:4px}
+.skeleton{background:linear-gradient(90deg,var(--surface-2),var(--border),var(--surface-2));background-size:200% 100%;animation:shine 1.2s infinite;border-radius:6px;height:14px}
+@keyframes shine{to{background-position:-200% 0}}
+
+/* ---------- layout ---------- */
+.login{min-height:100%;display:grid;place-items:center;padding:24px;background:radial-gradient(1200px 600px at 10% -10%,var(--accent-soft),transparent 60%),var(--bg)}
+.login-card{width:min(400px,100%);padding:30px 28px;border-radius:16px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--accent);display:grid;place-items:center;color:#fff;flex:none}
+.logo svg{width:20px;height:20px}
+.brand-name{font-weight:700;letter-spacing:-.01em}
+.brand-sub{font-size:12px;color:var(--muted)}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100%}
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;padding:18px 14px;background:var(--surface);border-right:1px solid var(--border)}
+.nav-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:14px 10px 6px}
+.nav a{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:var(--radius-sm);color:var(--muted);text-decoration:none;font-weight:550;cursor:pointer;position:relative}
+.nav a svg{width:18px;height:18px;flex:none}
+.nav a:hover{background:var(--surface-2);color:var(--text)}
+.nav a[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+.nav .count{margin-left:auto;font-size:11px;font-weight:700;background:var(--bad-soft);color:var(--bad);border-radius:999px;padding:1px 7px}
+.side-foot{margin-top:auto;padding:12px;border-radius:var(--radius);background:var(--surface-2);border:1px solid var(--border)}
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 24px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.search{position:relative;max-width:420px;flex:1}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--faint)}
+.search .input{padding-left:34px;background:var(--surface)}
+.kbd{font:11px ui-monospace,monospace;border:1px solid var(--border-strong);border-bottom-width:2px;border-radius:5px;padding:0 5px;color:var(--muted);background:var(--surface)}
+.menu-btn{display:none}
+.content{padding:24px;display:flex;flex-direction:column;gap:20px;max-width:1280px;width:100%}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.page-head p{margin:4px 0 0;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.kpi{padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.kpi .label{font-size:12px;font-weight:600;color:var(--muted)}
+.kpi .value{font-size:26px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi .sub{font-size:12px;color:var(--faint)}
+.kpi .ico{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.kpi .ico svg{width:17px;height:17px}
+.kpi.warn .ico{background:var(--warn-soft);color:var(--warn)}
+.kpi.bad .ico{background:var(--bad-soft);color:var(--bad)}
+.kpi.ok .ico{background:var(--ok-soft);color:var(--ok)}
+.kpi.info .ico{background:var(--info-soft);color:var(--info)}
+.grid-2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
+.grid-2b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media (max-width:1080px){.grid-2,.grid-2b{grid-template-columns:1fr}}
+.list{display:flex;flex-direction:column}
+.list-item{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border)}
+.list-item:last-child{border-bottom:0}
+.bars{display:flex;flex-direction:column;gap:12px;padding:18px}
+.bar-row{display:grid;grid-template-columns:120px 1fr 56px;gap:10px;align-items:center;font-size:13px}
+.bar-track{height:10px;border-radius:999px;background:var(--surface-2);overflow:hidden;border:1px solid var(--border)}
+.bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#fff));transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.bar-val{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.chart{display:flex;align-items:flex-end;gap:6px;height:150px;padding:6px 0}
+.chart .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;height:100%;justify-content:flex-end}
+.chart .bar{width:100%;max-width:34px;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 45%,transparent));min-height:2px}
+.chart .lbl{font-size:10px;color:var(--faint);white-space:nowrap}
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);gap:2px;flex-wrap:wrap}
+.seg button{height:28px;padding:0 11px;border:0;border-radius:7px;background:transparent;color:var(--muted);cursor:pointer;font-weight:600;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--border)}
+.toolbar .input,.toolbar .select{height:34px;width:auto}
+.toolbar .search{max-width:300px}
+.meta-line{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.meta-line span{display:inline-flex;align-items:center;gap:5px}
+
+/* ---------- drawer, modal, toast ---------- */
+.scrim{position:fixed;inset:0;background:rgba(15,8,12,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(680px,100%);background:var(--surface);border-left:1px solid var(--border);box-shadow:var(--shadow-lg);transform:translateX(102%);transition:transform .28s cubic-bezier(.2,.8,.2,1);z-index:61;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer-head{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:flex-start}
+.drawer-body{padding:18px 22px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:18px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);padding:0 22px;overflow-x:auto}
+.tab{height:42px;padding:0 12px;border:0;background:transparent;color:var(--muted);cursor:pointer;font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.modal{position:fixed;left:50%;top:50%;width:min(560px,calc(100% - 28px));max-height:calc(100vh - 40px);overflow:auto;transform:translate(-50%,-46%) scale(.98);opacity:0;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-lg);z-index:70;transition:all .2s cubic-bezier(.2,.8,.2,1)}
+.modal.on{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}
+.modal-head{padding:18px 22px 6px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.modal-head p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.modal-body{padding:14px 22px}
+.modal-foot{padding:14px 22px 20px;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:10px;z-index:90;max-width:calc(100% - 36px)}
+.toast{display:flex;align-items:flex-start;gap:10px;min-width:260px;max-width:380px;padding:12px 14px;border-radius:var(--radius-sm);background:var(--text);color:var(--surface);box-shadow:var(--shadow-lg);animation:tin .25s ease}
+[data-theme="dark"] .toast{background:#f2edf0;color:#1c181b}
+.toast.ok{border-left:4px solid var(--ok)}.toast.bad{border-left:4px solid var(--bad)}.toast.warn{border-left:4px solid var(--warn)}
+.toast .x{margin-left:auto;background:none;border:0;color:inherit;opacity:.6;cursor:pointer;font-size:16px;line-height:1}
+@keyframes tin{from{transform:translateY(8px);opacity:0}}
+.kv{display:grid;grid-template-columns:160px 1fr;gap:8px 14px;font-size:13px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;word-break:break-all}
+.secret{display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:var(--radius-sm);background:var(--surface-2);border:1px dashed var(--border-strong);font-family:ui-monospace,monospace;font-size:12px;word-break:break-all}
+.secret span{flex:1;min-width:0}
+.callout{padding:12px 14px;border-radius:var(--radius-sm);font-size:13px;display:flex;gap:10px;align-items:flex-start}
+.callout.info{background:var(--info-soft);color:var(--info)}
+.callout.warn{background:var(--warn-soft);color:var(--warn)}
+.callout.bad{background:var(--bad-soft);color:var(--bad)}
+.callout.ok{background:var(--ok-soft);color:var(--ok)}
+.callout svg{width:18px;height:18px;flex:none;margin-top:1px}
+.stat{padding:14px 16px;border-radius:var(--radius-sm);background:var(--surface-2);border:1px solid var(--border);display:flex;flex-direction:column;gap:4px}
+.stat .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat .l{font-size:12px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.sect-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.danger-zone{border:1px solid color-mix(in srgb,var(--bad) 35%,transparent);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:12px}
+.danger-zone h3{color:var(--bad)}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:rot .7s linear infinite;display:inline-block}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* ---------- responsive ---------- */
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .side{position:fixed;left:0;top:0;bottom:0;width:260px;z-index:65;transform:translateX(-102%);transition:transform .25s;box-shadow:var(--shadow-lg)}
+  .side.on{transform:none}
+  .menu-btn{display:inline-flex}
+  .content{padding:16px}
+  .topbar{padding:10px 14px}
+  .kbd{display:none}
+  .form-grid{grid-template-columns:1fr}
+  .bar-row{grid-template-columns:90px 1fr 48px}
+  .kv{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 9h16l-1-5H5zM5 9v11h14V9M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><path d="M4 21V5l8-2v18M12 21h8V9l-8-2M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l4-4-4-4M14 12H3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0 2 5.3M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17.5v.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 20a6.5 6.5 0 0 0-3-5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m11 12 9-9M17 6l3 3M14 9l2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+</svg>
+
+<!-- ============ LOGIN ============ -->
+<main id="view-login" class="login">
+  <section class="card login-card" aria-labelledby="login-title">
+    <div class="brand" style="margin-bottom:22px">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V8h4a3 3 0 010 6H6m5 2l5-10"/></svg></div>
+      <div><div class="brand-name">POS Tracker</div><div class="brand-sub">Super Admin Console</div></div>
+    </div>
+    <h1 id="login-title" style="margin-bottom:4px">Sign in</h1>
+    <p class="muted" style="margin:0 0 20px">Platform access for owners and operators.</p>
+    <form id="login-form" class="stack" novalidate>
+      <div class="field">
+        <label for="login-user">Username or email</label>
+        <input id="login-user" class="input" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+      </div>
+      <div class="field">
+        <label for="login-pass">Password</label>
+        <div class="input-wrap">
+          <input id="login-pass" type="password" class="input" autocomplete="current-password" required>
+          <button type="button" class="toggle" data-toggle-pass="login-pass">Show</button>
+        </div>
+      </div>
+      <div id="login-err" class="callout bad" role="alert" hidden></div>
+      <label class="checkbox"><input type="checkbox" id="login-remember"> Remember username on this device</label>
+      <button id="login-btn" class="btn btn-primary btn-block" type="submit" style="height:42px">Sign in</button>
+    </form>
+    <p class="faint small" style="margin:18px 0 0;text-align:center">Sessions last 12 hours and end when you close the tab.</p>
+  </section>
+</main>
+
+<!-- ============ APP SHELL ============ -->
+<div id="view-app" class="app" hidden>
+  <aside id="side" class="side" aria-label="Main navigation">
+    <div class="brand" style="padding:4px 8px 10px">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V8h4a3 3 0 010 6H6m5 2l5-10"/></svg></div>
+      <div><div class="brand-name">POS Tracker</div><div class="brand-sub">Super Admin</div></div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav-title">Operate</div>
+      <a data-page="dashboard" tabindex="0"><svg><use href="#i-home"/></svg>Dashboard</a>
+      <a data-page="shops" tabindex="0"><svg><use href="#i-store"/></svg>Shops &amp; staff <span class="count" id="nav-attn" hidden></span></a>
+      <a data-page="tenants" tabindex="0"><svg><use href="#i-building"/></svg>Tenants</a>
+      <a data-page="activity" tabindex="0"><svg><use href="#i-activity"/></svg>Activity &amp; audit</a>
+      <div class="nav-title">System</div>
+      <a data-page="account" tabindex="0"><svg><use href="#i-gear"/></svg>Account &amp; server</a>
+    </nav>
+    <div class="side-foot">
+      <div class="row" style="gap:10px"><div class="avatar" id="me-avatar">SA</div>
+        <div class="grow"><div class="name" id="me-name" style="font-size:13px">Super Admin</div><div class="small faint" id="me-exp">Session active</div></div>
+      </div>
+      <button class="btn btn-sm btn-block" id="btn-signout" style="margin-top:10px"><svg style="width:15px;height:15px"><use href="#i-out"/></svg>Sign out</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn btn-icon btn-ghost menu-btn" id="btn-menu" aria-label="Open navigation" aria-controls="side" aria-expanded="false"><svg style="width:18px;height:18px"><use href="#i-menu"/></svg></button>
+      <label class="search">
+        <span class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search this page</span>
+        <svg><use href="#i-search"/></svg>
+        <input id="global-search" class="input" type="search" placeholder="Search this page" autocomplete="off">
+      </label>
+      <span class="grow"></span>
+      <span class="kbd" title="Focus search">/</span>
+      <button class="btn btn-icon btn-ghost" id="btn-theme" aria-label="Toggle dark mode"><svg style="width:18px;height:18px"><use href="#i-moon"/></svg></button>
+      <button class="btn" id="btn-refresh" title="Reload data"><svg style="width:16px;height:16px"><use href="#i-refresh"/></svg><span class="hide-sm">Refresh</span></button>
+    </header>
+
+    <!-- DASHBOARD -->
+    <section id="page-dashboard" class="content" data-page-id="dashboard">
+      <div class="page-head">
+        <div><h1>Dashboard</h1><p id="dash-sub">Fleet health across every brand and tenant.</p></div>
+        <div class="row"><button class="btn btn-primary" data-act="new-shop"><svg style="width:16px;height:16px"><use href="#i-plus"/></svg>New brand</button><button class="btn" data-act="new-tenant"><svg style="width:16px;height:16px"><use href="#i-plus"/></svg>Provision tenant</button></div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="grid-2">
+        <div class="card"><div class="card-head"><h2>Needs attention</h2><button class="btn btn-sm btn-ghost" data-goto="shops">View all</button></div><div id="attn-list" class="list"></div></div>
+        <div class="card"><div class="card-head"><h2>Sales records by shop</h2><span class="small faint">top 8</span></div><div id="sales-bars" class="bars"></div></div>
+      </div>
+      <div class="grid-2b">
+        <div class="card"><div class="card-head"><h2>Recent activity</h2><button class="btn btn-sm btn-ghost" data-goto="activity">Full log</button></div><div id="recent-activity" class="list"></div></div>
+        <div class="card"><div class="card-head"><h2>Platform health</h2><button class="btn btn-sm btn-ghost" data-goto="account">Diagnostics</button></div><div id="health-mini" class="list"></div></div>
+      </div>
+    </section>
+
+    <!-- SHOPS -->
+    <section id="page-shops" class="content" data-page-id="shops" hidden>
+      <div class="page-head">
+        <div><h1>Shops &amp; staff</h1><p>Brands running the POS, their staff and sync health.</p></div>
+        <div class="row"><button class="btn btn-primary" data-act="new-shop"><svg style="width:16px;height:16px"><use href="#i-plus"/></svg>New brand</button></div>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <div class="seg" id="shop-filters" role="group" aria-label="Filter shops">
+            <button data-f="all" aria-pressed="true">All</button>
+            <button data-f="active" aria-pressed="false">Active</button>
+            <button data-f="suspended" aria-pressed="false">Suspended</button>
+            <button data-f="force" aria-pressed="false">Update pending</button>
+            <button data-f="stale" aria-pressed="false">Stale sync</button>
+          </div>
+          <span class="grow"></span>
+          <label class="small muted row" style="gap:6px">Sort
+            <select id="shop-sort" class="select" aria-label="Sort shops">
+              <option value="sync">Last sync</option><option value="name">Name</option><option value="sales">Sales</option><option value="staff">Staff</option>
+            </select>
+          </label>
+        </div>
+        <div class="tbl-wrap"><table class="tbl" aria-label="Shops">
+          <thead><tr><th>Shop</th><th>Status</th><th class="num">Staff</th><th class="num">Products</th><th class="num">Sales</th><th>Last sync</th><th></th></tr></thead>
+          <tbody id="shops-body"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- TENANTS -->
+    <section id="page-tenants" class="content" data-page-id="tenants" hidden>
+      <div class="page-head">
+        <div><h1>Tenants</h1><p>Multi-branch companies on the v2 platform, with plans, limits and terminals.</p></div>
+        <div class="row"><button class="btn btn-primary" data-act="new-tenant"><svg style="width:16px;height:16px"><use href="#i-plus"/></svg>Provision tenant</button></div>
+      </div>
+      <div class="kpis" id="tenant-kpis"></div>
+      <div class="card">
+        <div class="toolbar">
+          <div class="seg" id="tenant-filters" role="group" aria-label="Filter tenants">
+            <button data-f="all" aria-pressed="true">All</button><button data-f="active" aria-pressed="false">Active</button><button data-f="suspended" aria-pressed="false">Suspended</button>
+          </div>
+          <span class="grow"></span>
+          <span class="small faint" id="tenant-count"></span>
+        </div>
+        <div class="tbl-wrap"><table class="tbl" aria-label="Tenants">
+          <thead><tr><th>Tenant</th><th>Plan</th><th>Status</th><th class="num">Branches</th><th class="num">Terminals</th><th class="num">Users</th><th class="num">Orders</th><th></th></tr></thead>
+          <tbody id="tenants-body"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- ACTIVITY -->
+    <section id="page-activity" class="content" data-page-id="activity" hidden>
+      <div class="page-head">
+        <div><h1>Activity &amp; audit</h1><p>Every administrative change, from shops and from tenants, in one timeline.</p></div>
+        <div class="row">
+          <label class="checkbox"><input type="checkbox" id="audit-live"> Live (30 s)</label>
+          <button class="btn" id="btn-export"><svg style="width:16px;height:16px"><use href="#i-download"/></svg>Export CSV</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <div class="seg" id="audit-src" role="group" aria-label="Source">
+            <button data-f="all" aria-pressed="true">All</button><button data-f="shops" aria-pressed="false">Shops</button><button data-f="tenants" aria-pressed="false">Tenants</button>
+          </div>
+          <select id="audit-action" class="select" aria-label="Action"><option value="">Any action</option></select>
+          <input id="audit-q" class="input" type="search" placeholder="Filter by admin, shop or details" style="max-width:300px">
+          <span class="grow"></span><span class="small faint" id="audit-count"></span>
+        </div>
+        <div class="tbl-wrap"><table class="tbl" aria-label="Audit log" style="min-width:720px">
+          <thead><tr><th>When</th><th>Source</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+          <tbody id="audit-body"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- ACCOUNT -->
+    <section id="page-account" class="content" data-page-id="account" hidden>
+      <div class="page-head"><div><h1>Account &amp; server</h1><p>Your sign-in, credentials and platform diagnostics.</p></div></div>
+      <div class="grid-2b">
+        <div class="card">
+          <div class="card-head"><h2>Credentials</h2><span class="badge badge-info badge-plain" id="cred-current">Signed in as —</span></div>
+          <form id="cred-form" class="card-body stack" novalidate>
+            <div class="field"><label for="cred-cur">Current password</label><div class="input-wrap"><input id="cred-cur" type="password" class="input" autocomplete="current-password" required><button type="button" class="toggle" data-toggle-pass="cred-cur">Show</button></div></div>
+            <div class="field"><label for="cred-user">Username or email</label><input id="cred-user" class="input" autocomplete="username" autocapitalize="off"><span class="hint">Leave as is to keep it.</span></div>
+            <div class="form-grid">
+              <div class="field"><label for="cred-new">New password</label><div class="input-wrap"><input id="cred-new" type="password" class="input" autocomplete="new-password"><button type="button" class="toggle" data-toggle-pass="cred-new">Show</button></div><span class="hint">8+ characters, blank keeps it.</span></div>
+              <div class="field"><label for="cred-new2">Confirm new password</label><input id="cred-new2" type="password" class="input" autocomplete="new-password"></div>
+            </div>
+            <div id="cred-err" class="callout bad" role="alert" hidden></div>
+            <div class="row" style="justify-content:flex-end"><button class="btn btn-primary" type="submit">Save credentials</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Session</h2></div>
+          <div class="card-body stack">
+            <dl class="kv" id="session-kv"></dl>
+            <button class="btn btn-danger" id="btn-signout2" style="align-self:flex-start"><svg style="width:15px;height:15px"><use href="#i-out"/></svg>Sign out</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Server diagnostics</h2><button class="btn btn-sm" id="btn-diag"><svg style="width:15px;height:15px"><use href="#i-bolt"/></svg>Run checks</button></div>
+        <div class="card-body"><dl class="kv" id="diag-kv"><dt>Status</dt><dd class="muted">Not run yet</dd></dl></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ============ DRAWER / MODAL / TOAST ============ -->
+<div id="scrim" class="scrim" aria-hidden="true"></div>
+<aside id="drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true">
+  <div class="drawer-head">
+    <div class="grow"><h2 id="drawer-title">—</h2><div id="drawer-sub" class="small muted"></div></div>
+    <button class="btn btn-icon btn-ghost" data-close aria-label="Close"><svg style="width:18px;height:18px"><use href="#i-x"/></svg></button>
+  </div>
+  <div id="drawer-tabs" class="tabs" role="tablist"></div>
+  <div id="drawer-body" class="drawer-body"></div>
+</aside>
+<div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-hidden="true">
+  <div class="modal-head"><div class="grow"><h2 id="modal-title">—</h2><p id="modal-desc"></p></div><button class="btn btn-icon btn-ghost" data-close aria-label="Close"><svg style="width:18px;height:18px"><use href="#i-x"/></svg></button></div>
+  <div id="modal-body" class="modal-body"></div>
+  <div id="modal-foot" class="modal-foot"></div>
+</div>
+<div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+<script>
+(() => {
+'use strict';
+
+// ---------- helpers ----------
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = n => Number(n || 0).toLocaleString('en-US');
+const money = n => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const STALE_MS = 24 * 3600e3;
+const ts = iso => (iso ? new Date(iso).getTime() : 0);
+const dt = iso => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+const ago = iso => {
+  if (!iso) return 'never';
+  const s = (Date.now() - ts(iso)) / 1000;
+  if (s < 90) return 'just now';
+  if (s < 3600) return Math.floor(s / 60) + ' min ago';
+  if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+  return Math.floor(s / 86400) + ' d ago';
+};
+const ini = name => (String(name || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('') || '?').toUpperCase();
+const icon = (id, size = 16) => `<svg style="width:${size}px;height:${size}px" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+const isStale = s => !s.last_synced_at || Date.now() - ts(s.last_synced_at) > STALE_MS;
+const needsAttention = s => s.suspended || s.force_update || isStale(s);
+
+// ---------- state & session ----------
+const KEY = { token: 'pt_admin_token', user: 'pt_admin_user', remember: 'pt_admin_remember', theme: 'pt_admin_theme' };
+const PAGES = ['dashboard', 'shops', 'tenants', 'activity', 'account'];
+const PAGE_LABEL = { dashboard: 'dashboard', shops: 'shops', tenants: 'tenants', activity: 'audit', account: 'settings' };
+const S = {
+  token: sessionStorage.getItem(KEY.token),
+  user: sessionStorage.getItem(KEY.user) || '',
+  page: 'dashboard', q: '', shops: [], tenants: [], audit: [], tenantAudit: [], telemetry: null, health: null,
+  shopFilter: 'all', shopSort: 'sync', tenantFilter: 'all', auditSrc: 'all', auditAction: '', auditQ: '',
+  shopId: null, shopTab: 'overview', shopDetail: null, tenantId: null, tenantTab: 'overview', tenantDetail: null,
+  drawerOpen: false, modalOpen: false, loading: false, live: null, sessionTimer: null,
+};
+
+function decodeJwt(t) {
+  try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { return null; }
+}
+function setSession(token, user) {
+  S.token = token; S.user = user || S.user;
+  sessionStorage.setItem(KEY.token, token);
+  sessionStorage.setItem(KEY.user, S.user);
+}
+function clearSession() {
+  S.token = null; S.user = '';
+  sessionStorage.removeItem(KEY.token); sessionStorage.removeItem(KEY.user);
+  clearInterval(S.live); S.live = null; clearInterval(S.sessionTimer);
+}
+
+// ---------- API ----------
+async function api(path, { method = 'GET', body, auth = true } = {}) {
+  const headers = {};
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  if (auth && S.token) headers.authorization = 'Bearer ' + S.token;
+  let res;
+  try {
+    res = await fetch(path, { method, headers, cache: 'no-store', body: body !== undefined ? JSON.stringify(body) : undefined });
+  } catch {
+    const e = new Error('Cannot reach the server. Check your connection and try again.');
+    e.status = 0; throw e;
+  }
+  const text = await res.text();
+  let data;
+  try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
+  if (!res.ok) {
+    const e = new Error(data.error || data.message || `Request failed (${res.status})`);
+    e.status = res.status; e.code = data.code; e.data = data;
+    if (res.status === 401 && auth && S.token) signOut(true);
+    throw e;
+  }
+  return data;
+}
+
+// ---------- feedback ----------
+function toast(msg, kind = 'ok', ms = 4200) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + kind;
+  el.setAttribute('role', kind === 'bad' ? 'alert' : 'status');
+  el.innerHTML = `<span class="grow">${esc(msg)}</span><button class="x" aria-label="Dismiss">×</button>`;
+  el.querySelector('.x').onclick = () => el.remove();
+  $('#toasts').appendChild(el);
+  setTimeout(() => el.remove(), ms);
+}
+function fieldErr(input, msg) {
+  if (!input) return;
+  input.setAttribute('aria-invalid', 'true');
+  let e = input.closest('.field')?.querySelector('.err');
+  if (!e) { e = document.createElement('span'); e.className = 'err'; input.closest('.field')?.appendChild(e); }
+  e.textContent = msg;
+  input.focus();
+}
+function clearErrs(root) {
+  $$('[aria-invalid]', root).forEach(i => i.removeAttribute('aria-invalid'));
+  $$('.field .err', root).forEach(e => e.remove());
+}
+function showErr(el, msg) { el.textContent = msg; el.hidden = false; }
+function setBusy(btn, busy, label) {
+  if (!btn) return;
+  btn.disabled = busy;
+  btn.innerHTML = busy ? `<span class="spin" aria-hidden="true"></span>${esc(label || 'Working…')}` : esc(label || btn.dataset.label || 'Save');
+}
+async function copyText(text, what = 'Copied') {
+  try { await navigator.clipboard.writeText(text); toast(what + ' to clipboard'); }
+  catch {
+    const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); toast(what + ' to clipboard'); } catch { toast('Copy failed. Select and copy manually.', 'warn'); }
+    t.remove();
+  }
+}
+function download(name, text, type = 'application/json') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+// ---------- overlays ----------
+function syncScrim() {
+  const on = S.drawerOpen || S.modalOpen;
+  $('#scrim').classList.toggle('on', on);
+}
+function openDrawer(title, sub) {
+  $('#drawer-title').textContent = title;
+  $('#drawer-sub').textContent = sub || '';
+  $('#drawer').classList.add('on'); $('#drawer').setAttribute('aria-hidden', 'false');
+  S.drawerOpen = true; syncScrim();
+}
+function closeDrawer() {
+  $('#drawer').classList.remove('on'); $('#drawer').setAttribute('aria-hidden', 'true');
+  S.drawerOpen = false; S.shopId = null; S.tenantId = null; syncScrim();
+}
+function openModal({ title, desc = '', body = '', foot = '', onMount }) {
+  $('#modal-title').textContent = title;
+  $('#modal-desc').textContent = desc; $('#modal-desc').hidden = !desc;
+  $('#modal-body').innerHTML = body; $('#modal-foot').innerHTML = foot;
+  $('#modal').classList.add('on'); $('#modal').setAttribute('aria-hidden', 'false');
+  S.modalOpen = true; syncScrim();
+  onMount && onMount();
+  const first = $('#modal-body input:not([type=hidden]), #modal-body select, #modal-body textarea');
+  setTimeout(() => (first || $('#modal .btn-primary'))?.focus(), 40);
+}
+function closeModal() {
+  $('#modal').classList.remove('on'); $('#modal').setAttribute('aria-hidden', 'true');
+  S.modalOpen = false; syncScrim();
+}
+function formData(form) { return Object.fromEntries(new FormData(form).entries()); }
+function confirmDialog({ title, desc, label = 'Confirm', danger = false, typeName = '', onOk }) {
+  const typed = typeName
+    ? `<div class="field"><label for="cf-type">Type <strong>${esc(typeName)}</strong> to confirm</label><input id="cf-type" class="input" autocomplete="off"></div>`
+    : '';
+  openModal({
+    title, desc, body: `<div class="stack">${typed}</div>`,
+    foot: `<button class="btn" data-close>Cancel</button><button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" id="cf-ok" ${typeName ? 'disabled' : ''}>${esc(label)}</button>`,
+    onMount: () => {
+      const ok = $('#cf-ok'), input = $('#cf-type');
+      if (input) input.addEventListener('input', () => { ok.disabled = input.value.trim() !== typeName; });
+      ok.addEventListener('click', async () => {
+        setBusy(ok, true, label);
+        try { await onOk(); closeModal(); }
+        catch (e) { toast(e.message, 'bad'); setBusy(ok, false, label); }
+      });
+    },
+  });
+}
+
+// ---------- routing ----------
+function go(page) {
+  const p = PAGES.includes(page) ? page : 'dashboard';
+  if (location.hash !== '#/' + p) location.hash = '#/' + p; else show(p);
+}
+function show(page) {
+  S.page = PAGES.includes(page) ? page : 'dashboard';
+  PAGES.forEach(p => { $('#page-' + p).hidden = p !== S.page; });
+  $$('#nav a').forEach(a => a.setAttribute('aria-current', a.dataset.page === S.page ? 'page' : 'false'));
+  $('#global-search').placeholder = 'Search ' + PAGE_LABEL[S.page];
+  $('#global-search').value = ''; S.q = '';
+  $('#side').classList.remove('on'); $('#btn-menu').setAttribute('aria-expanded', 'false');
+  document.title = PAGE_LABEL[S.page][0].toUpperCase() + PAGE_LABEL[S.page].slice(1) + ' · POS Tracker Super Admin';
+  renderAll();
+}
+window.addEventListener('hashchange', () => {
+  if (!S.token) return;
+  show(location.hash.replace('#/', '') || 'dashboard');
+});
+
+// ---------- theme ----------
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $('#btn-theme').innerHTML = icon(t === 'dark' ? 'sun' : 'moon', 18);
+}
+applyTheme(localStorage.getItem(KEY.theme) || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+$('#btn-theme').addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem(KEY.theme, next); applyTheme(next);
+});
+
+// ---------- session lifecycle ----------
+function showLogin() {
+  $('#view-app').hidden = true; $('#view-login').hidden = false;
+  closeDrawer(); closeModal();
+  const remembered = localStorage.getItem(KEY.remember) || '';
+  $('#login-user').value = remembered || S.user || '';
+  $('#login-remember').checked = !!remembered;
+  setTimeout(() => ($('#login-user').value ? $('#login-pass') : $('#login-user')).focus(), 30);
+}
+function enterApp() {
+  $('#view-login').hidden = true; $('#view-app').hidden = false;
+  const claims = decodeJwt(S.token) || {};
+  $('#me-name').textContent = S.user || claims.sub || 'Super Admin';
+  $('#me-avatar').textContent = ini(S.user || 'SA');
+  tickSession();
+  clearInterval(S.sessionTimer); S.sessionTimer = setInterval(tickSession, 30e3);
+  if (!location.hash) location.hash = '#/dashboard';
+  refreshData().then(() => show(location.hash.replace('#/', '') || 'dashboard'));
+}
+function tickSession() {
+  const claims = decodeJwt(S.token || '') || {};
+  if (!claims.exp) return;
+  const left = claims.exp * 1000 - Date.now();
+  if (left <= 0) { signOut(true); return; }
+  const h = Math.floor(left / 3.6e6), m = Math.floor((left % 3.6e6) / 6e4);
+  $('#me-exp').textContent = `Session ends in ${h}h ${m}m`;
+  if (left < 5 * 60e3 && !S.warned) { S.warned = true; toast('Your session ends in a few minutes. Save your work.', 'warn', 8000); }
+}
+function signOut(expired) {
+  if (!S.token) return;
+  clearSession();
+  showLogin();
+  if (expired) toast('Your session ended. Please sign in again.', 'warn', 6000);
+}
+$('#btn-signout').addEventListener('click', () => signOut(false));
+$('#btn-signout2').addEventListener('click', () => signOut(false));
+
+$('#login-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = $('#login-err'); err.hidden = true;
+  const u = $('#login-user').value.trim(), p = $('#login-pass').value;
+  if (!u || !p) { showErr(err, 'Enter your username and password.'); (u ? $('#login-pass') : $('#login-user')).focus(); return; }
+  const btn = $('#login-btn'); btn.dataset.label = 'Sign in';
+  setBusy(btn, true, 'Signing in…');
+  try {
+    const r = await api('/api/admin/login', { method: 'POST', body: { username: u, password: p }, auth: false });
+    setSession(r.token, r.username || u);
+    if ($('#login-remember').checked) localStorage.setItem(KEY.remember, u); else localStorage.removeItem(KEY.remember);
+    $('#login-pass').value = '';
+    S.warned = false;
+    enterApp();
+  } catch (ex) {
+    showErr(err, ex.status === 401 ? 'That username or password is not correct.' : ex.message);
+  } finally { setBusy(btn, false, 'Sign in'); }
+});
+$$('[data-toggle-pass]').forEach(b => b.addEventListener('click', () => {
+  const i = document.getElementById(b.dataset.togglePass);
+  const show = i.type === 'password';
+  i.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show';
+}));
+
+// ---------- data ----------
+let warnedOnce = false;
+async function refreshData({ quiet = false } = {}) {
+  if (!S.token || S.loading) return;
+  S.loading = true;
+  const btn = $('#btn-refresh'); btn.disabled = true;
+  if (!quiet) renderAll(true);
+  const [shops, tenants, audit, taudit, tel, health] = await Promise.allSettled([
+    api('/api/admin/shops'),
+    api('/api/v2/super-admin/tenants'),
+    api('/api/admin/audit-log'),
+    api('/api/v2/super-admin/audit-logs'),
+    api('/api/v2/super-admin/telemetry'),
+    api('/health', { auth: false }),
+  ]);
+  const failed = [];
+  if (shops.status === 'fulfilled') S.shops = shops.value.shops || []; else failed.push('shops');
+  if (tenants.status === 'fulfilled') S.tenants = tenants.value.tenants || []; else failed.push('tenants');
+  if (audit.status === 'fulfilled') S.audit = audit.value.entries || []; else failed.push('audit');
+  if (taudit.status === 'fulfilled') S.tenantAudit = taudit.value.entries || []; else failed.push('tenant audit');
+  S.telemetry = tel.status === 'fulfilled' ? tel.value.telemetry : null;
+  S.health = health.status === 'fulfilled' ? health.value : null;
+  // Only a real failure is worth reporting; a 403 from the IP allowlist means tenant data is off-limits here.
+  const other = [shops, tenants, audit, taudit].filter(r => r.status === 'rejected' && r.reason.status !== 401);
+  if (other.length && !warnedOnce) {
+    warnedOnce = true;
+    toast(`Some data did not load: ${failed.join(', ')}. ${other[0].reason.message}`, 'warn', 7000);
+  }
+  if (!other.length) warnedOnce = false;
+  S.loading = false; btn.disabled = false;
+  if (S.token) renderAll();
+}
+$('#btn-refresh').addEventListener('click', () => refreshData());
+
+function renderAll(loading = false) {
+  if (!S.token) return;
+  const attn = S.shops.filter(needsAttention).length;
+  const badge = $('#nav-attn');
+  badge.hidden = !attn; badge.textContent = attn;
+  if (S.page === 'dashboard') renderDashboard(loading);
+  if (S.page === 'shops') renderShops(loading);
+  if (S.page === 'tenants') renderTenants(loading);
+  if (S.page === 'activity') renderAudit(loading);
+  if (S.page === 'account') renderAccount();
+}
+
+// ---------- global search & keys ----------
+$('#global-search').addEventListener('input', e => {
+  S.q = e.target.value.trim().toLowerCase();
+  renderAll();
+});
+document.addEventListener('keydown', e => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
+  if (e.key === 'Escape') {
+    if (S.modalOpen) closeModal(); else if (S.drawerOpen) closeDrawer(); else $('#side').classList.remove('on');
+    return;
+  }
+  if (typing || !S.token) return;
+  if (e.key === '/') { e.preventDefault(); $('#global-search').focus(); }
+  if (e.key === 'n' && S.page === 'shops') openNewShop();
+});
+$('#scrim').addEventListener('click', () => { if (S.modalOpen) closeModal(); else closeDrawer(); });
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-close]');
+  if (c) { c.closest('#modal') ? closeModal() : closeDrawer(); }
+});
+
+// ---------- mobile nav ----------
+$('#btn-menu').addEventListener('click', () => {
+  const open = $('#side').classList.toggle('on');
+  $('#btn-menu').setAttribute('aria-expanded', String(open));
+});
+function closeSide() { $('#side').classList.remove('on'); }
+$$('#nav a').forEach(a => {
+  a.addEventListener('click', () => go(a.dataset.page));
+  a.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(a.dataset.page); } });
+});
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-goto]'); if (g) go(g.dataset.goto);
+  const a = e.target.closest('[data-act]'); if (a) {
+    const act = a.dataset.act;
+    if (act === 'new-shop') openNewShop();
+    if (act === 'new-tenant') openNewTenant();
+  }
+});
+
+// ---------- shared view helpers ----------
+const callout = (kind, iconId, html) => `<div class="callout ${kind}">${icon(iconId, 18)}<div>${html}</div></div>`;
+const skel = (n = 4) => Array.from({ length: n }, (_, i) => `<div class="skeleton" style="width:${70 + ((i * 17) % 30)}%;margin:14px 0"></div>`).join('');
+const emptyBlock = (title, text, action = '') => `<div class="empty">${icon('inbox', 40)}<strong>${esc(title)}</strong><div>${esc(text)}</div>${action ? `<div style="margin-top:14px">${action}</div>` : ''}</div>`;
+const shopName = id => S.shops.find(s => s.id === id)?.name || (id ? String(id).slice(0, 8) : '—');
+const tenantName = id => S.tenants.find(t => t.id === id)?.name || (id ? String(id).slice(0, 8) : '—');
+function healthRows(h) {
+  if (!h) return '<div class="card-body muted">Health check unavailable.</div>';
+  const up = Number(h.uptimeSec || 0);
+  const uptime = up > 86400 ? Math.floor(up / 86400) + ' d' : up > 3600 ? Math.floor(up / 3600) + ' h' : Math.floor(up / 60) + ' min';
+  const row = (label, ok, val) => `<div class="list-item"><span class="badge ${ok ? 'badge-ok' : 'badge-bad'}">${ok ? 'Healthy' : 'Problem'}</span><span class="grow">${esc(label)}</span><span class="small muted">${esc(val)}</span></div>`;
+  return row('Database', !!h.dbReady, h.dbReady ? 'Connected' : (h.dbError || 'Unreachable'))
+    + row('Tenant platform (v2)', !!h.multiTenantV2, h.multiTenantV2 ? 'Ready' : 'Migrations pending')
+    + `<div class="list-item"><span class="badge badge-plain">Build</span><span class="grow">Server version</span><span class="small muted">${esc(h.buildVersion || '—')}</span></div>`
+    + `<div class="list-item"><span class="badge badge-plain">Uptime</span><span class="grow">Since last restart</span><span class="small muted">${esc(uptime)}</span></div>`;
+}
+function normAudit() {
+  return [
+    ...S.audit.map(e => ({ src: 'Shop', at: e.created_at, actor: e.admin_email, action: e.action, target: shopName(e.shop_id), details: e.details || '', shopId: e.shop_id, tenantId: null })),
+    ...S.tenantAudit.map(e => ({ src: 'Tenant', at: e.created_at, actor: e.actor_id, action: e.action, target: tenantName(e.tenant_id), details: e.details || '', shopId: null, tenantId: e.tenant_id })),
+  ].sort((a, b) => ts(b.at) - ts(a.at));
+}
+
+// ---------- dashboard ----------
+function renderDashboard(loading) {
+  const shops = S.shops, t = S.telemetry || {};
+  const active = shops.filter(s => !s.suspended).length;
+  const staff = shops.reduce((a, s) => a + Number(s.staff_count || 0), 0);
+  const attn = shops.filter(needsAttention).length;
+  const activeTenants = S.tenants.filter(x => x.status === 'active').length;
+  $('#dash-sub').textContent = `${shops.length} brands · ${S.tenants.length} tenants · ${new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}`;
+  const kpis = [
+    { label: 'Brands', value: num(shops.length), sub: `${num(active)} active`, icon: 'store', cls: '' },
+    { label: 'Needs attention', value: num(attn), sub: 'suspended, stale or update pending', icon: 'alert', cls: attn ? 'warn' : 'ok' },
+    { label: 'Staff accounts', value: num(staff), sub: 'across all brands', icon: 'users', cls: 'info' },
+    { label: 'Active tenants', value: num(activeTenants), sub: `${num(S.tenants.length)} in total`, icon: 'building', cls: '' },
+    { label: 'Live terminals', value: num(t.active_terminals), sub: `${num(t.dlq_sync_events)} events in dead-letter`, icon: 'bolt', cls: t.dlq_sync_events ? 'bad' : 'ok' },
+    { label: 'Orders (24 h)', value: num(t.orders_last_24h), sub: 'tenant platform', icon: 'cash', cls: '' },
+  ];
+  $('#kpis').innerHTML = loading && !shops.length
+    ? Array.from({ length: 6 }, () => `<div class="card kpi"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="height:26px;width:40%;margin-top:10px"></div></div>`).join('')
+    : kpis.map(k => `<div class="card kpi ${k.cls}"><div class="row spread"><span class="label">${esc(k.label)}</span><span class="ico">${icon(k.icon)}</span></div><div class="value">${k.value}</div><div class="sub">${esc(k.sub)}</div></div>`).join('');
+
+  const items = [];
+  shops.filter(s => s.suspended).forEach(s => items.push({ id: s.id, kind: 'shop', name: s.name, reason: 'Suspended', cls: 'badge-bad', at: s.updated_at }));
+  shops.filter(s => !s.suspended && s.force_update).forEach(s => items.push({ id: s.id, kind: 'shop', name: s.name, reason: 'Update pending', cls: 'badge-warn', at: s.updated_at }));
+  shops.filter(s => !s.suspended && isStale(s)).forEach(s => items.push({ id: s.id, kind: 'shop', name: s.name, reason: 'No sync in 24 h', cls: 'badge-warn', at: s.last_synced_at }));
+  S.tenants.filter(x => x.status === 'suspended').forEach(x => items.push({ id: x.id, kind: 'tenant', name: x.name, reason: 'Tenant suspended', cls: 'badge-bad', at: x.updated_at }));
+  if (t.dlq_sync_events) items.push({ kind: 'dlq', name: `${t.dlq_sync_events} sync event(s) in the dead-letter queue`, reason: 'Sync errors', cls: 'badge-warn', at: null });
+  $('#attn-list').innerHTML = items.length
+    ? items.slice(0, 7).map(i => `<div class="list-item"><div class="avatar">${esc(ini(i.name))}</div><div class="grow" style="min-width:0"><div class="name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.name)}</div><div class="small faint">${i.at ? esc(ago(i.at)) : ' '}</div></div><span class="badge ${i.cls}">${esc(i.reason)}</span>${i.kind === 'dlq' ? `<button class="btn btn-sm" data-goto="tenants">Review</button>` : `<button class="btn btn-sm" data-open-${i.kind}="${esc(i.id)}">Open</button>`}</div>`).join('')
+    : `<div class="empty">${icon('check', 36)}<strong>All clear</strong>No brand or tenant needs action right now.</div>`;
+
+  const top = [...shops].sort((a, b) => (b.sales_count || 0) - (a.sales_count || 0)).slice(0, 8);
+  const max = Math.max(1, ...top.map(s => Number(s.sales_count || 0)));
+  $('#sales-bars').innerHTML = top.length
+    ? top.map(s => `<div class="bar-row"><span class="name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(s.name)}">${esc(s.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${((s.sales_count || 0) / max * 100).toFixed(1)}%"></div></div><span class="bar-val">${num(s.sales_count)}</span></div>`).join('')
+    : emptyBlock('No brands yet', 'Sales records will be charted here.');
+
+  const recent = normAudit().slice(0, 8);
+  $('#recent-activity').innerHTML = recent.length
+    ? recent.map(e => `<div class="list-item"><div class="avatar" style="width:30px;height:30px;font-size:11px">${esc(ini(e.actor))}</div><div class="grow" style="min-width:0"><div><span class="badge badge-plain">${esc(e.action)}</span> <span class="small">${esc(e.target)}</span></div><div class="small faint">${esc(e.actor || '—')} · ${esc(ago(e.at))}</div></div></div>`).join('')
+    : emptyBlock('No activity yet', 'Admin changes will show up here.');
+  $('#health-mini').innerHTML = healthRows(S.health);
+}
+
+// ---------- shops ----------
+function skeletonRows(cols, n = 5) {
+  return Array.from({ length: n }, () => `<tr>${Array.from({ length: cols }, () => `<td><div class="skeleton"></div></td>`).join('')}</tr>`).join('');
+}
+function shopRow(s) {
+  const flags = [s.suspended ? '<span class="badge badge-bad">Suspended</span>' : '<span class="badge badge-ok">Active</span>'];
+  if (s.force_update) flags.push('<span class="badge badge-warn">Update pending</span>');
+  if (!s.suspended && isStale(s)) flags.push('<span class="badge badge-warn">Stale sync</span>');
+  return `<tr class="clickable" data-open-shop="${esc(s.id)}" tabindex="0" aria-label="Manage ${esc(s.name)}">
+    <td><div class="row"><div class="avatar">${esc(ini(s.name))}</div><div class="grow" style="min-width:0"><div class="name">${esc(s.name)}</div><div class="mono faint">${esc(s.id)}</div></div></div></td>
+    <td><div class="row" style="gap:6px;flex-wrap:wrap">${flags.join('')}</div></td>
+    <td class="num">${num(s.staff_count)}</td><td class="num">${num(s.product_count)}</td><td class="num">${num(s.sales_count)}</td>
+    <td title="${esc(dt(s.last_synced_at))}">${esc(ago(s.last_synced_at))}</td>
+    <td style="text-align:right"><span class="btn btn-sm" aria-hidden="true">Manage</span></td></tr>`;
+}
+function renderShops(loading) {
+  $$('#shop-filters button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === S.shopFilter)));
+  $('#shop-sort').value = S.shopSort;
+  const f = S.shopFilter;
+  const rows = S.shops.filter(s => {
+    if (f === 'active' && s.suspended) return false;
+    if (f === 'suspended' && !s.suspended) return false;
+    if (f === 'force' && !s.force_update) return false;
+    if (f === 'stale' && !(isStale(s) && !s.suspended)) return false;
+    return !S.q || `${s.name} ${s.id}`.toLowerCase().includes(S.q);
+  });
+  const sorters = {
+    sync: (a, b) => ts(b.last_synced_at) - ts(a.last_synced_at),
+    name: (a, b) => a.name.localeCompare(b.name),
+    sales: (a, b) => (b.sales_count || 0) - (a.sales_count || 0),
+    staff: (a, b) => (b.staff_count || 0) - (a.staff_count || 0),
+  };
+  rows.sort(sorters[S.shopSort]);
+  if (loading && !S.shops.length) { $('#shops-body').innerHTML = skeletonRows(7); return; }
+  $('#shops-body').innerHTML = rows.length
+    ? rows.map(shopRow).join('')
+    : `<tr><td colspan="7">${S.shops.length
+        ? emptyBlock('Nothing matches', 'Try another filter or clear the search.')
+        : emptyBlock('No brands yet', 'Create a brand to get a sync code for your POS terminals.', '<button class="btn btn-primary" data-act="new-shop">New brand</button>')}</td></tr>`;
+}
+
+// ---------- shop drawer ----------
+const SHOP_TABS = [['overview', 'Overview'], ['staff', 'Staff'], ['branches', 'Branches'], ['activity', 'Activity']];
+function renderTabs(list, active, attr) {
+  $('#drawer-tabs').innerHTML = list.map(([k, l]) => `<button class="tab" role="tab" aria-selected="${active === k}" ${attr}="${k}">${esc(l)}</button>`).join('');
+}
+async function openShop(id, tab = 'overview') {
+  S.shopId = id; S.shopTab = tab; S.shopDetail = null;
+  const summary = S.shops.find(s => s.id === id);
+  openDrawer(summary?.name || 'Brand', 'Loading…');
+  renderTabs(SHOP_TABS, S.shopTab, 'data-shop-tab');
+  $('#drawer-body').innerHTML = skel(5);
+  await reloadShopDrawer();
+}
+async function reloadShopDrawer() {
+  const id = S.shopId; if (!id) return;
+  try {
+    const b = await api(`/api/admin/shops/${encodeURIComponent(id)}/bootstrap`);
+    if (S.shopId !== id) return;
+    S.shopDetail = b; renderShopDrawer();
+  } catch (e) {
+    if (S.shopId === id) $('#drawer-body').innerHTML = callout('bad', 'alert', esc(e.message));
+  }
+}
+function renderShopDrawer() {
+  const b = S.shopDetail; if (!b) return;
+  const d = b.data || {};
+  const emps = d.employees || [], branches = d.branches || [], sv = (d.settings && d.settings.serverSync) || {};
+  $('#drawer-title').textContent = b.name;
+  $('#drawer-sub').innerHTML = `<span class="badge ${b.suspended ? 'badge-bad' : 'badge-ok'}">${b.suspended ? 'Suspended' : 'Active'}</span> <span class="mono faint">${esc(b.id)}</span> · version ${num(b.version)}`;
+  renderTabs(SHOP_TABS, S.shopTab, 'data-shop-tab');
+  const views = {
+    overview: () => overviewHTML(b, d, emps, sv),
+    staff: () => staffHTML(emps, branches),
+    branches: () => branchesHTML(branches, emps),
+    activity: () => shopActivityHTML(b.id),
+  };
+  $('#drawer-body').innerHTML = views[S.shopTab]();
+}
+function overviewHTML(b, d, emps, sv) {
+  const stats = [
+    ['Staff', emps.length], ['Branches', (d.branches || []).length], ['Products', (d.products || []).length],
+    ['Sales records', (d.sales || []).length], ['Customers', (d.customers || []).length], ['Last POS sync', ago(sv.lastSyncedAt)],
+  ];
+  const state = b.suspended
+    ? callout('bad', 'alert', `Suspended${b.suspendReason ? ': ' + esc(b.suspendReason) : ''}. POS terminals cannot sync until you reactivate this brand.`)
+    : b.forceUpdate ? callout('warn', 'refresh', 'A forced update is pending. Terminals will update the next time they open.')
+    : callout('ok', 'check', 'Active and syncing normally.');
+  const secret = (label, val, key) => `<div class="field"><label>${label}</label><div class="secret"><span data-secret="${esc(val || '')}">${esc((val || '').slice(0, 8))}••••••••••••</span><button class="btn btn-sm btn-ghost" data-reveal="${key}">Reveal</button><button class="btn btn-sm" data-copy="${esc(val || '')}">Copy</button></div></div>`;
+  return `
+    <div class="stats">${stats.map(([l, v]) => `<div class="stat"><span class="v">${typeof v === 'number' ? num(v) : esc(v)}</span><span class="l">${esc(l)}</span></div>`).join('')}</div>
+    ${state}
+    <section class="stack"><h3>Manage brand</h3>
+      <div class="row wrap">
+        <button class="btn" data-sact="rename">Rename</button>
+        ${b.suspended ? '<button class="btn" data-sact="unsuspend">Reactivate brand</button>' : '<button class="btn" data-sact="suspend">Suspend brand</button>'}
+        <button class="btn" data-sact="force">${b.forceUpdate ? 'Clear update flag' : 'Force update'}</button>
+        <button class="btn" data-sact="backup">${icon('download')}Download backup</button>
+      </div>
+    </section>
+    <section class="stack"><div class="sect-title"><h3>POS connection</h3><span class="small faint">Enter the sync code on a terminal to link it.</span></div>
+      ${secret('Sync code', b.syncCode, 'sync')}
+      ${secret('API key', b.apiKey, 'key')}
+    </section>
+    <section class="danger-zone"><h3>Danger zone</h3>
+      <div class="row spread wrap"><div><strong>Delete this brand</strong><div class="small muted">Removes its data, staff and sync history. This cannot be undone.</div></div>
+      <button class="btn btn-danger" data-sact="delete">Delete brand</button></div>
+    </section>`;
+}
+function staffRowsHTML(list, branches) {
+  const bname = id => branches.find(b => b.id === id)?.name || '—';
+  return list.map(e => `<tr>
+    <td><div class="row"><div class="avatar" style="width:30px;height:30px;font-size:12px">${esc(ini(e.name))}</div><div style="min-width:0"><div class="name">${esc(e.name)}</div><div class="small faint">@${esc(e.username || '—')}</div></div></div></td>
+    <td><span class="badge badge-info badge-plain">${esc(e.role || 'Cashier')}</span></td>
+    <td>${e.status === 'Disabled' ? '<span class="badge badge-bad">Disabled</span>' : '<span class="badge badge-ok">Active</span>'}</td>
+    <td class="small">${esc(bname(e.branchId))}</td>
+    <td style="text-align:right;white-space:nowrap">
+      <button class="btn btn-icon btn-sm btn-ghost" data-stact="edit" data-emp="${esc(e.id)}" aria-label="Edit ${esc(e.name)}" title="Edit role and status">${icon('gear', 15)}</button>
+      <button class="btn btn-icon btn-sm btn-ghost" data-stact="pin" data-emp="${esc(e.id)}" aria-label="Reset PIN for ${esc(e.name)}" title="Reset PIN">${icon('key', 15)}</button>
+      <button class="btn btn-icon btn-sm btn-ghost" data-stact="toggle" data-emp="${esc(e.id)}" aria-label="${e.status === 'Disabled' ? 'Enable' : 'Disable'} ${esc(e.name)}" title="${e.status === 'Disabled' ? 'Enable' : 'Disable'}">${icon(e.status === 'Disabled' ? 'check' : 'pause', 15)}</button>
+      <button class="btn btn-icon btn-sm btn-ghost" data-stact="delete" data-emp="${esc(e.id)}" aria-label="Delete ${esc(e.name)}" title="Delete" style="color:var(--bad)">${icon('trash', 15)}</button>
+    </td></tr>`).join('');
+}
+function staffHTML(emps, branches) {
+  const q = (S.staffQ || '').toLowerCase();
+  const list = emps.filter(e => !q || `${e.name} ${e.username}`.toLowerCase().includes(q));
+  const rows = staffRowsHTML(list, branches);
+  return `<div class="row spread wrap">
+      <div class="row"><input id="staff-q" class="input" type="search" placeholder="Search staff" aria-label="Search staff" value="${esc(S.staffQ || '')}" style="width:230px;height:34px"><span class="small faint">${emps.length} total</span></div>
+      <button class="btn btn-primary" data-stact="add">${icon('plus', 15)}Add staff</button>
+    </div>
+    <div class="card card-flush"><div class="tbl-wrap"><table class="tbl" style="min-width:480px">
+      <thead><tr><th>Staff</th><th>Role</th><th>Status</th><th>Branch</th><th></th></tr></thead>
+      <tbody id="staff-tbody">${rows || `<tr><td colspan="5">${emptyBlock(q ? 'No staff match' : 'No staff yet', q ? 'Try a different search.' : 'Add the first team member to this brand.')}</td></tr>`}</tbody>
+    </table></div></div>`;
+}
+function branchesHTML(branches, emps) {
+  const cards = branches.map(br => {
+    const n = emps.filter(e => e.branchId === br.id).length;
+    const sub = [br.city, br.phone].filter(Boolean).join(' · ') || 'No address details';
+    return `<div class="list-item"><div class="avatar" style="border-radius:9px">${icon('store', 16)}</div><div class="grow"><div class="name">${esc(br.name)}</div><div class="small faint">${esc(sub)}</div><div class="mono faint">${esc(br.id)}</div></div><span class="badge badge-plain">${num(n)} staff</span></div>`;
+  }).join('');
+  return `<div class="row spread"><span class="small faint">${branches.length} branch(es)</span><button class="btn btn-primary" data-bact="add">${icon('plus', 15)}Add branch</button></div>
+    <div class="card card-flush">${cards || emptyBlock('No branches', 'Add one for each physical location.')}</div>`;
+}
+function shopActivityHTML(id) {
+  const rows = S.audit.filter(e => e.shop_id === id).slice(0, 100);
+  if (!rows.length) return emptyBlock('No activity yet', 'Changes to this brand will appear here.');
+  return `<div class="card card-flush"><div class="list">${rows.map(e => `<div class="list-item"><div class="avatar" style="width:30px;height:30px;font-size:11px">${esc(ini(e.admin_email))}</div><div class="grow" style="min-width:0"><div><span class="badge badge-plain">${esc(e.action)}</span> <span class="small">${esc(e.details || '')}</span></div><div class="small faint">${esc(e.admin_email)} · ${esc(dt(e.created_at))}</div></div></div>`).join('')}</div></div>`;
+}
+
+// ---------- shop forms & actions ----------
+function openNewShop() {
+  openModal({
+    title: 'New brand',
+    desc: 'Creates the brand with its first branch and owner. Share the sync code with the owner so their terminals can link.',
+    body: `<form id="mf" class="form-grid" novalidate>
+      <div class="field full"><label for="f-name">Brand name</label><input id="f-name" name="name" class="input" maxlength="120" required></div>
+      <div class="field"><label for="f-branch">First branch name</label><input id="f-branch" name="branchName" class="input" placeholder="Defaults to brand name"></div>
+      <div class="field"><label for="f-phone">Phone</label><input id="f-phone" name="phone" class="input" inputmode="tel"></div>
+      <div class="field full"><label for="f-addr">Address</label><input id="f-addr" name="address" class="input"></div>
+      <div class="field"><label for="f-oname">Owner full name</label><input id="f-oname" name="ownerName" class="input" required></div>
+      <div class="field"><label for="f-ouser">Owner username</label><input id="f-ouser" name="ownerUsername" class="input" autocapitalize="off" spellcheck="false" required><span class="hint">3+ letters, numbers, dot, dash or underscore.</span></div>
+      <div class="field full"><label for="f-opin">Owner PIN</label><div class="input-wrap"><input id="f-opin" name="ownerPin" class="input" inputmode="numeric" maxlength="6" autocomplete="off" required><button type="button" class="toggle" data-toggle-pass="f-opin">Show</button></div><span class="hint">Exactly 6 digits.</span></div>
+    </form>`,
+    foot: `<button class="btn" data-close>Cancel</button><button class="btn btn-primary" type="submit" form="mf" data-label="Create brand">Create brand</button>`,
+    onMount: () => {
+      $('#mf').addEventListener('submit', async e => {
+        e.preventDefault();
+        const form = e.target; clearErrs(form);
+        const f = formData(form);
+        if (!f.name.trim()) return fieldErr($('#f-name'), 'Enter the brand name.');
+        if (!f.ownerName.trim()) return fieldErr($('#f-oname'), 'Enter the owner’s full name.');
+        if (!/^[a-z0-9._-]{3,}$/i.test(f.ownerUsername.trim())) return fieldErr($('#f-ouser'), 'Use 3+ letters, numbers, dot, dash or underscore.');
+        if (!/^\d{6}$/.test(f.ownerPin)) return fieldErr($('#f-opin'), 'The PIN must be exactly 6 digits.');
+        const btn = $('#modal .btn-primary');
+        setBusy(btn, true, 'Creating…');
+        try {
+          const r = await api('/api/admin/shops', { method: 'POST', body: f });
+          showSyncCodeModal(r);
+          refreshData({ quiet: true });
+        } catch (ex) { toast(ex.message, 'bad'); }
+        finally { setBusy(btn, false, 'Create brand'); }
+      });
+    },
+  });
+}
+function showSyncCodeModal(r) {
+  openModal({
+    title: 'Brand created',
+    desc: `${r.shop.name} is ready. Give the sync code to the owner.`,
+    body: `<div class="stack">
+      <div class="field"><label>Sync code</label><div class="secret"><span>${esc(r.syncCode)}</span><button class="btn btn-sm" data-copy="${esc(r.syncCode)}">Copy</button></div></div>
+      <div class="field"><label>API key</label><div class="secret"><span>${esc(r.apiKey)}</span><button class="btn btn-sm" data-copy="${esc(r.apiKey)}">Copy</button></div></div>
+      <div class="callout warn">${icon('alert')}<div>The API key is shown here and inside the brand’s drawer. Keep it private.</div></div></div>`,
+    foot: `<button class="btn btn-primary" data-close>Done</button>`,
+  });
+}
+function openRenameShop(b) {
+  openModal({
+    title: 'Rename brand', desc: 'The new name appears on every terminal after its next sync.',
+    body: `<form id="mf" class="stack" novalidate><div class="field"><label for="f-rn">Brand name</label><input id="f-rn" name="name" class="input" value="${esc(b.name)}" maxlength="200" required></div></form>`,
+    foot: `<button class="btn" data-close>Cancel</button><button class="btn btn-primary" type="submit" form="mf" data-label="Save name">Save name</button>`,
+    onMount: () => $('#mf').addEventListener('submit', async e => {
+      e.preventDefault();
+      const name = formData(e.target).name.trim();
+      if (!name) return fieldErr($('#f-rn'), 'Enter a name.');
+      const btn = $('#modal .btn-primary'); setBusy(btn, true, 'Saving…');
+      try {
+        await api(`/api/admin/shops/${encodeURIComponent(b.id)}`, { method: 'PATCH', body: { name } });
+        closeModal(); toast('Brand renamed'); await reloadShopDrawer(); refreshData({ quiet: true });
+      } catch (ex) { toast(ex.message, 'bad'); setBusy(btn, false, 'Save name'); }
+    }),
+  });
+}
+function openSuspendShop(b) {
+  openModal({
+    title: `Suspend ${b.name}?`, desc: 'POS terminals for this brand will be blocked from syncing until you reactivate it.',
+    body: `<form id="mf" class="stack" novalidate><div class="field"><label for="f-sr">Reason shown to the owner</label><textarea id="f-sr" name="reason" class="textarea" maxlength="300" placeholder="e.g. Subscription unpaid since June"></textarea></div></form>`,
+    foot: `<button class="btn" data-close>Cancel</button><button class="btn btn-danger" type="submit" form="mf" data-label="Suspend brand">Suspend brand</button>`,
+    onMount: () => $('#mf').addEventListener('submit', async e => {
+      e.preventDefault();
+      const reason = formData(e.target).reason.trim();
+      const btn = $('#modal .btn-primary'); setBusy(btn, true, 'Suspending…');
+      try {
+        await api(`/api/admin/shops/${encodeURIComponent(b.id)}/suspend`, { method: 'POST', body: { suspended: true, reason } });
+        closeModal(); toast(`${b.name} suspended`, 'warn'); await reloadShopDrawer(); refreshData({ quiet: true });
+      } catch (ex) { toast(ex.message, 'bad'); setBusy(btn, false, 'Suspend brand'); }
+    }),
+  });
+}
+function staffFields(b, emp) {
+  const branches = (b.data?.branches || []);
+  const roles = ['Admin', 'Manager', 'Purchase Manager', 'Cashier'];
+  const cur = emp || {};
+  return `
+    <div class="field"><label for="s-name">Full name</label><input id="s-name" name="name" class="input" value="${esc(cur.name || '')}" required></div>
+    <div class="field"><label for="s-user">Username</label><input id="s-user" name="username" class="input" value="${esc(cur.username || '')}" autocapitalize="off" required><span class="hint">3+ letters, numbers, dot, dash or underscore.</span></div>
+    <div class="field"><label for="s-role">Role</label><select id="s-role" name="role" class="select">${roles.map(r => `<option ${r === (cur.role || 'Cashier') ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
+    <div class="field"><label for="s-branch">Branch</label><select id="s-branch" name="branchId" class="select">${branches.map(br => `<option value="${esc(br.id)}" ${br.id === cur.branchId ? 'selected' : ''}>${esc(br.name)}</option>`).join('')}</select></div>`;
+}
+function openAddStaff(b) {
+  const branches = b.data?.branches || [];
+  openModal({
+    title: 'Add staff', desc: `New sign-in for ${b.name}. They choose their own PIN later if you enable that.`,
+    body: `<form id="mf" class="form-grid" novalidate>
+      <div class="field"><label for="s-name">Full name</label><input id="s-name" name="name" class="input" required></div>
+      <div class="field"><label for="s-user">Username</label><input id="s-user" name="username" class="input" autocapitalize="off" required></div>
+      <div class="field"><label for="s-role">Role</label><select id="s-role" name="role" class="select"><option>Cashier</option><option>Manager</option><option>Purchase Manager</option><option>Admin</option></select></div>
+      <div class="field"><label for="s-branch">Branch</label><select id="s-branch" name="branchId" class="select">${branches.map(br => `<option value="${esc(br.id)}">${esc(br.name)}</option>`).join('')}</select></div>
+      <div class="field full"><label for="s-pin">PIN</label><div class="input-wrap"><input id="s-pin" name="pin" class="input" inputmode="numeric" maxlength="6" autocomplete="off" required><button type="button" class="toggle" data-toggle-pass="s-pin">Show</button></div><span class="hint">Exactly 6 digits.</span></div>
+      <div class="field"><label for="s-email">Email (optional)</label><input id="s-email" name="email" class="input" type="email"></div>
+      <div class="field"><label for="s-rate">Hourly rate</label><input id="s-rate" name="hourlyRate" class="input" inputmode="decimal" placeholder="0.000"></div>
+    </form>`,
+    foot: `<button class="btn" data-close>Cancel</button><button class="btn btn-primary" type="submit" form="mf" data-label="Add staff">Add staff</button>`,
+    onMount: () => $('#mf').addEventListener('submit', async e => {
+      e.preventDefault();
+      const form = e.target; clearErrs(form);
+      const f = formData(form);
+      if (!f.name.trim()) return fieldErr($('#s-name'), 'Enter a name.');
+      if (!/^[a-z0-9._-]{3,}$/i.test(f.username.trim())) return fieldErr($('#s-user'), 'Use 3+ letters, numbers, dot, dash or underscore.');
+      if (!/^\d{6}$/.test(f.pin)) return fieldErr($('#s-pin'), 'The PIN must be exactly 6 digits.');
+      const btn = $('#modal .btn-primary'); setBusy(btn, true, 'Adding…');
+      try {
+        await api(`/api/admin/shops/${encodeURIComponent(b.id)}/staff`, { method: 'POST', body: f });
+        closeModal(); toast(`${f.name} added`); await reloadShopDrawer(); refreshData({ quiet: true });
+      } catch (ex) { toast(ex.message, 'bad'); setBusy(btn, false, 'Add staff'); }
+    }),
+  });
+}
+function openEditStaff(b, emp) {
+  openModal({
+    title: `Edit ${emp.name}`, desc: 'Changes take effect on the next sync.',
+    body: `<form id="mf" class="form-grid" novalidate>${staffFields(b, emp)}
+      <div class="field full"><label for="s-status">Status</label><select id="s-status" name="status" class="select"><option value="Active" ${emp.status !== 'Disabled' ? 'selected' : ''}>Active</option><option value="Disabled" ${emp.status === 'Disabled' ? 'selected' : ''}>Disabled</option></select></div>
+    </form>`,
+    foot: `<button class="btn" data-close>Cancel</button><button class="btn btn-primary" type="submit" form="mf" data-label="Save changes">Save changes</button>`,
+    onMount: () => $('#mf').addEventListener('submit', async e => {
+      e.preventDefault();
+      const form = e.target; clearErrs(form);
+      const f = formData(form);
+      if (!f.name.trim()) return fieldErr($('#s-name'), 'Enter a name.');
+      if (!/^[a-z0-9._-]{3,}$/i.test(f.username.trim())) return fieldErr($('#s-user'), 'Use 3+ letters, numbers, dot, dash or underscore.');
+      const btn = $('#modal .btn-primary'); setBusy(btn, true, 'Saving…');
+      try {
+        await api(`/api/admin/shops/${encodeURIComponent(b.id)}/staff/${encodeURIComponent(emp.id)}`, { method: 'PATCH', body: f });
+        closeModal(); toast('Staff updated'); await reloadShopDrawer(); refreshData({ quiet: true });
+      } catch (ex) { toast(ex.message, 'bad'); setBusy(btn, false, 'Save changes'); }
+    }),
+  });
+}
+function openResetPin(b, emp) {
+  openModal({
+    title: `Reset PIN for ${emp.name}`, desc: 'The old PIN stops working immediately.',
+    body: `<form id="mf" class="form-grid" novalidate>
+      <div class="field"><label for="p-1">New PIN</label><input id="p-1" name="pin" class="input" inputmode="numeric" maxlength="6" autocomplete="off" required><span class="hint">6 digits.</span></div>
+      <div class="field"><label for="p-2">Confirm PIN</label><input id="p-2" name="confirm" class="input" inputmode="numeric" maxlength="6" autocomplete="off" required></div>
+    </form>`,
+    foot: `<button class="btn" data-close>Cancel</button><button class="btn btn-primary" type="submit" form="mf" data-label="Reset PIN">Reset PIN</button>`,
+    onMount: () => $('#mf').addEventListener('submit', async e => {
+      e.preventDefault();
+      const form = e.target; clearErrs(form);
+      const f = formData(form);
+      if (!/^\d{6}$/.test(f.pin)) return fieldErr($('#p-1'), 'Use exactly 6 digits.');
+      if (f.pin !== f.confirm) return fieldErr($('#p-2'), 'The two PINs do not match.');
+      const btn = $('#modal .btn-primary'); setBusy(btn, true, 'Resetting…');
+      try {
+        await api(`/api/admin/shops/${encodeURIComponent(b.id)}/staff/${encodeURIComponent(emp.id)}`, { method: 'PATCH', body: { pin: f.pin, authType: 'pin' } });
+        closeModal(); toast(`PIN reset for ${emp.name}`); await reloadShopDrawer(); refreshData({ quiet: true });
+      } catch (ex) { toast(ex.message, 'bad'); setBusy(btn, false, 'Reset PIN'); }
+    }),
+  });
+}
+function openAddBranch(b) {
+  if (!b) return;
+  openModal({
+    title: 'Add branch', desc: `A new location for ${b.name}.`,
+    body: `<form id="mf" class="form-grid" novalidate>
+      <div class="field full"><label for="b-name">Branch name</label><input id="b-name" name="name" class="input" required></div>
+      <div class="field"><label for="b-city">City</label><input id="b-city" name="city" class="input"></div>
+      <div class="field"><label for="b-phone">Phone</label><input id="b-phone" name="phone" class="input" inputmode="tel"></div>
+    </form>`,
+    foot: `<button class="btn" data-close>Cancel</button><button class="btn btn-primary" type="submit" form="mf" data-label="Add branch">Add branch</button>`,
+    onMount: () => $('#mf').addEventListener('submit', async e => {
+      e.preventDefault();
+      const form = e.target; clearErrs(form);
+      const f = formData(form);
+      if (!f.name.trim()) return fieldErr($('#b-name'), 'Enter a branch name.');
+      const btn = $('#modal .btn-primary'); setBusy(btn, true, 'Adding…');
+      try {
+        await api(`/api/admin/shops/${encodeURIComponent(b.id)}/branches`, { method: 'POST', body: f });
+        closeModal(); toast('Branch added'); await reloadShopDrawer(); refreshData({ quiet: true });
+      } catch (ex) { toast(ex.message, 'bad'); setBusy(btn, false, 'Add branch'); }
+    }),
+  });
+}
+async function shopAction(act) {
+  const b = S.shopDetail; if (!b) return;
+  const id = encodeURIComponent(b.id);
+  try {
+    if (act === 'rename') return openRenameShop(b);
+    if (act === 'suspend') return openSuspendShop(b);
+    if (act === 'delete') return confirmDialog({
+      title: 'Delete brand?', label: 'Delete brand', danger: true, typeName: b.name,
+      desc: `This permanently removes ${b.name}, its staff, products and sales history. Its POS terminals lose access.`,
+      onOk: async () => {
+        await api(`/api/admin/shops/${id}`, { method: 'DELETE' });
+        toast(`${b.name} deleted`, 'warn'); closeDrawer(); refreshData({ quiet: true });
+      },
+    });
+    if (act === 'backup') {
+      download(`${b.name.replace(/[^\w-]+/g, '-').toLowerCase()}-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(b.data || {}, null, 2));
+      return toast('Backup downloaded');
+    }
+    if (act === 'unsuspend') { await api(`/api/admin/shops/${id}/suspend`, { method: 'POST', body: { suspended: false } }); toast(`${b.name} reactivated`); }
+    if (act === 'force') {
+      await api(`/api/admin/shops/${id}/force-update`, { method: 'POST', body: { forceUpdate: !b.forceUpdate } });
+      toast(b.forceUpdate ? 'Update flag cleared' : 'Forced update sent to terminals');
+    }
+    await reloadShopDrawer(); refreshData({ quiet: true });
+  } catch (ex) { toast(ex.message, 'bad'); }
+}
+async function staffAction(act, empId) {
+  const b = S.shopDetail; if (!b) return;
+  if (act === 'add') return openAddStaff(b);
+  const emp = (b.data?.employees || []).find(e => e.id === empId);
+  if (!emp) return;
+  if (act === 'edit') return openEditStaff(b, emp);
+  if (act === 'pin') return openResetPin(b, emp);
+  const base = `/api/admin/shops/${encodeURIComponent(b.id)}/staff/${encodeURIComponent(emp.id)}`;
+  try {
+    if (act === 'toggle') {
+      const next = emp.status === 'Disabled' ? 'Active' : 'Disabled';
+      await api(base, { method: 'PATCH', body: { status: next } });
+      toast(`${emp.name} ${next === 'Active' ? 'enabled' : 'disabled'}`);
+      return reloadShopDrawer().then(() => refreshData({ quiet: true }));
+    }
+    if (act === 'delete') return confirmDialog({
+      title: `Remove ${emp.name}?`, label: 'Remove staff', danger: true,
+      desc: 'They will no longer be able to sign in on any terminal for this brand.',
+      onOk: async () => { await api(base, { method: 'DELETE' }); toast('Staff member removed'); await reloadShopDrawer(); refreshData({ quiet: true }); },
+    });
+  } catch (ex) { toast(ex.message, 'bad'); }
+}
+
+// ---------- tenants ----------
+const TENANT_TABS = [['overview', 'Overview'], ['branches', 'Branches'], ['terminals', 'Terminals'], ['users', 'Users'], ['activity', 'Activity']];
+function renderTenants(loading) {
+  $$('#tenant-filters button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === S.tenantFilter)));
+  const T = S.tenants;
+  const sum = k => T.reduce((a, t) => a + Number(t[k] || 0), 0);
+  const kpis = [
+    { label: 'Tenants', value: num(T.length), sub: `${num(T.filter(t => t.status === 'active').length)} active`, icon: 'building', cls: '' },
+    { label: 'Suspended', value: num(T.filter(t => t.status === 'suspended').length), sub: 'blocked from sign-in', icon: 'pause', cls: T.some(t => t.status === 'suspended') ? 'bad' : 'ok' },
+    { label: 'Branches', value: num(sum('branch_count')), sub: 'across all tenants', icon: 'store', cls: 'info' },
+    { label: 'Terminals', value: num(sum('terminal_count')), sub: 'registered and active', icon: 'bolt', cls: '' },
+    { label: 'Users', value: num(sum('user_count')), sub: 'staff and owners', icon: 'users', cls: '' },
+    { label: 'Orders', value: num(sum('order_count')), sub: 'all time', icon: 'cash', cls: '' },
+  ];
+  $('#tenant-kpis').innerHTML = loading && !T.length
+    ? Array.from({ length: 6 }, () => `<div class="card kpi"><div class="skeleton" style="width:60%"></div><div class="skeleton" style="height:26px;width:40%;margin-top:10px"></div></div>`).join('')
+    : kpis.map(k => `<div class="card kpi ${k.cls}"><div class="row spread"><span class="label">${esc(k.label)}</span><span class="ico">${icon(k.icon)}</span></div><div class="value">${k.value}</div><div class="sub">${esc(k.sub)}</div></div>`).join('');
+  const rows = T.filter(t => {
+    if (S.tenantFilter !== 'all' && t.status !== S.tenantFilter) return false;
+    return !S.q || `${t.name} ${t.name_ar || ''} ${t.id}`.toLowerCase().includes(S.q);
+  });
+  $('#tenant-count').textContent = `${rows.length} of ${T.length}`;
+  if (loading && !T.length) { $('#tenants-body').innerHTML = skeletonRows(8); return; }
+  $('#tenants-body').innerHTML = rows.length ? rows.map(t => `<tr class="clickable" data-open-tenant="${esc(t.id)}" tabindex="0" aria-label="Manage ${esc(t.name)}">
+      <td><div class="row"><div class="avatar" style="background:var(--info-soft);color:var(--info)">${esc(ini(t.name))}</div><div style="min-width:0"><div class="name">${esc(t.name)}</div><div class="small faint">${esc(t.name_ar || '')}${t.name_ar ? ' · ' : ''}<span class="mono">${esc(t.id.slice(0, 8))}</span></div></div></div></td>
+      <td><span class="badge badge-plain">${esc(t.plan)}</span></td>
+      <td>${t.status === 'suspended' ? '<span class="badge badge-bad">Suspended</span>' : '<span class="badge badge-ok">Active</span>'}</td>
+      <td class="num">${num(t.branch_count)}<span class="faint small"> / ${num(t.branch_limit)}</span></td>
+      <td class="num">${num(t.terminal_count)}<span class="faint small"> / ${num(t.terminal_limit)}</span></td>
+      <td class="num">${num(t.user_count)}</td><td class="num">${num(t.order_count)}</td>
+      <td style="text-align:right"><span class="btn btn-sm" aria-hidden="true">Manage</span></td></tr>`).join('')
+    : `<tr><td colspan="8">${T.length ? emptyBlock('Nothing matches', 'Try another filter or clear the search.') : emptyBlock('No tenants yet', 'Provision a tenant to create its default branch and owner.', '<button class="btn btn-primary" data-act="new-tenant">Provision tenant</button>')}</td></tr>`;
+}
+async function openTenant(id, tab = 'overview') {
+  S.tenantId = id; S.tenantTab = tab; S.tenantDetail = null;
+  const summary = S.tenants.find(t => t.id === id);
+  openDrawer(summary?.name || 'Tenant', 'Loading…');
+  renderTabs(TENANT_TABS, S.tenantTab, 'data-tenant-tab');
+  $('#drawer-body').innerHTML = skel(5);
+  await reloadTenantDrawer();
+}
+async function reloadTenantDrawer() {
+  const id = S.tenantId; if (!id) return;
+  try {
+    const d = await api(`/api/v2/super-admin/tenants/${encodeURIComponent(id)}`);
+    if (S.tenantId !== id) return;
+    S.tenantDetail = d; renderTenantDrawer();
+  } catch (e) { if (S.tenantId === id) $('#drawer-body').innerHTML = callout('bad', 'alert', esc(e.message)); }
+}
+function renderTenantDrawer() {
+  const d = S.tenantDetail; if (!d) return;
+  const t = d.tenant;
+  $('#drawer-title').textContent = t.name;
+  $('#drawer-sub').innerHTML = `<span class="badge ${t.status === 'suspended' ? 'badge-bad' : 'badge-ok'}">${t.status === 'suspended' ? 'Suspended' : 'Active'}</span> <span class="badge badge-plain">${esc(t.plan)}</span> <span class="mono faint">${esc(t.id.slice(0, 8))}</span>`;
+  renderTabs(TENANT_TABS, S.tenantTab, 'data-tenant-tab');
+  const views = {
+    overview: () => tenantOverviewHTML(d),
+    branches: () => tenantBranchesHTML(d),
+    terminals: () => tenantTerminalsHTML(d),
+    users: () => tenantUsersHTML(d),
+    activity: () => tenantActivityHTML(d),
+  };
+  $('#drawer-body').innerHTML = views[S.tenantTab]();
+}
+function tenantOverviewHTML(d) {
+  const t = d.tenant, daily = d.daily || [];
+  const max = Math.max(1, ...daily.map(x => Number(x.sales || 0)));
+  const chart = daily.length
+    ? `<div class="chart" role="img" aria-label="Sales for the last 14 days">${daily.map(x => `<div class="col" title="${esc(x.day)}: ${num(x.orders)} orders, ${money(x.sales)} KWD"><div class="bar" style="height:${Math.max(2, Number(x.sales || 0) / max * 100).toFixed(1)}%"></div><span class="lbl">${esc(x.day.slice(5))}</span></div>`).join('')}</div>`
+    : emptyBlock('No orders in the last 14 days', 'Sales from this tenant will chart here.');
+  const owner = d.users.find(u => u.role === 'Tenant Owner');
+  const stats = [
+    ['Branches', `${num(d.branches.length)} / ${num(t.branch_limit)}`], ['Terminals', `${num(d.terminals.filter(x => x.active && !x.revoked_at).length)} / ${num(t.terminal_limit)}`],
+    ['Users', num(d.users.length)], ['Plan', t.plan], ['Created', dt(t.created_at)],
+  ];
+  return `
+    ${t.status === 'suspended' ? callout('bad', 'alert', `Suspended${t.suspend_reason ? ': ' + esc(t.suspend_reason) : ''}. Staff cannot sign in until you reactivate.`) : callout('ok', 'check', 'Active. Staff can sign in and terminals can sync.')}
+    <div class="stats">${stats.map(([l, v]) => `<div class="stat"><span class="v" style="font-size:17px">${esc(v)}</span><span class="l">${esc(l)}</span></div>`).join('')}</div>
+    <section class="stack"><h3>Sales, last 14 days</h3><div class="card card-body" style="padding:12px 14px">${chart}</div></section>
+    <section class="stack"><h3>Owner</h3><div class="small">${owner ? `${esc(owner.full_name)} <span class="faint">@${esc(owner.username)}</span>` : '<span class="muted">No active owner account.</span>'}</div></section>
+    <section class="stack"><h3>Manage tenant</h3>
+      <div class="row wrap">
+        <button class="btn" data-tact="limits">Edit plan &amp; limits</button>
+        ${t.status === 'suspended' ? '<button class="btn" data-tact="activate">Reactivate tenant</button>' : '<button class="btn" data-tact="suspend">Suspend tenant</button>'}
+        <button class="btn" data-tact="impersonate">${icon('key', 15)}Impersonate owner</button>
+      </div>
+    </section>`;
+}
+function tenantBranchesHTML(d) {
+  const rows = d.branches.map(br => `<div class="list-item"><div class="avatar" style="border-radius:9px;background:var(--info-soft);color:var(--info)">${icon('store', 16)}</div>
+    <div class="grow"><div class="name">${esc(br.name)} <span class="faint small mono">${esc(br.code)}</span></div><div class="small faint">${num(br.order_count)} orders · ${num(br.terminal_count)} terminals</div></div>
+    ${br.active ? '<span class="badge badge-ok">Open</span>' : '<span class="badge badge-plain">Inactive</span>'}</div>`).join('');
+  return `<div class="card card-flush">${rows || emptyBlock('No branches', 'This tenant has no branches yet.')}</div>`;
+}
+function tenantTerminalsHTML(d) {
+  const bname = id => d.branches.find(b => b.id === id)?.name || '—';
+  const rows = d.terminals.map(x => {
+    const revoked = !!x.revoked_at;
+    return `<tr><td><div class="name">${esc(x.name)}</div><div class="mono faint">${esc(x.terminal_id)}</div></td>
+      <td class="small">${esc(bname(x.branch_id))}</td>
+      <td>${revoked ? '<span class="badge badge-bad">Revoked</span>' : x.active ? '<span class="badge badge-ok">Active</span>' : '<span class="badge badge-plain">Off</span>'}</td>
+      <td class="small" title="${esc(dt(x.last_seen_at))}">${esc(ago(x.last_seen_at))}</td>
+      <td style="text-align:right">${revoked ? '' : `<button class="btn btn-sm btn-danger" data-tact="revoke" data-term="${esc(x.terminal_id)}">Revoke</button>`}</td></tr>`;
+  }).join('');
+  return `<div class="card card-flush"><div class="tbl-wrap"><table class="tbl" style="min-width:480px"><thead><tr><th>Terminal</th><th>Branch</th><th>Status</th><th>Last seen</th><th></th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="5">${emptyBlock('No terminals', 'Terminals are created by the tenant owner from the POS.')}</td></tr>`}</tbody></table></div></div>`;
+}
+function tenantUsersHTML(d) {
+  const now = Date.now();
+  const rows = d.users.map(u => {
+    const locked = u.locked_until && ts(u.locked_until) > now;
+    return `<tr><td><div class="name">${esc(u.full_name)}</div><div class="small faint">@${esc(u.username)}</div></td>
+      <td><span class="badge badge-info badge-plain">${esc(u.role || '—')}</span></td>
+      <td>${u.status === 'Disabled' ? '<span class="badge badge-bad">Disabled</span>' : locked ? '<span class="badge badge-warn">Locked</span>' : '<span class="badge badge-ok">Active</span>'}</td>
+      <td class="num">${num((u.branch_ids || []).length)}</td><td class="small">${esc(dt(u.created_at))}</td></tr>`;
+  }).join('');
+  return `<div class="card card-flush"><div class="tbl-wrap"><table class="tbl" style="min-width:520px"><thead><tr><th>Person</th><th>Role</th><th>Status</th><th class="num">Branches</th><th>Created</th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="5">${emptyBlock('No users', 'Users are created by the owner or from the owner’s staff screen.')}</td></tr>`}</tbody></table></div></div>`;
+}
+function tenantActivityHTML(d) {
+  if (!d.audit.length) return emptyBlock('No activity yet', 'Changes to this tenant will appear here.');
+  return `<div class="card card-flush"><div class="list">${d.audit.map(e => `<div class="list-item"><div class="grow" style="min-width:0"><div><span class="badge badge-plain">${esc(e.action)}</span> <span class="small">${esc(e.details || '')}</span></div><div class="small faint">${esc(e.actor_id || 'system')} · ${esc(dt(e.created_at))}</div></div></div>`).join('')}</div></div>`;
+}
+async function tenantAction(act, termId) {
+  const d = S.tenantDetail; if (!d) return;
+  const t = d.tenant, base = `/api/v2/super-admin/tenants/${encodeURIComponent(t.id)}`;
+  try {
+    if (act === 'limits') return openEditLimits(t);
+    if (act === 'suspend') return openSuspendTenant(t);
+    if (act === 'impersonate') return openImpersonate(t);
+    if (act === 'activate') {
+      await api(base, { method: 'PATCH', body: { status: 'active', suspendReason: null } });
+      toast(`${t.name} reactivated`);
+    }
+    if (act === 'revoke') return confirmDialog({
+      title: 'Revoke terminal?', label: 'Revoke terminal', danger: true,
+      desc: 'This terminal can no longer sign in or sync. It can be re-added by creating a new terminal.',
+      onOk: async () => {
+        await api(`${base}/terminals/${encodeURIComponent(termId)}/revoke`, { method: 'POST' });
+        toast('Terminal revoked', 'warn'); await reloadTenantDrawer(); refreshData({ quiet: true });
+      },
+    });
+    await reloadTenantDrawer(); refreshData({ quiet: true });
+  } catch (ex) { toast(ex.message, 'bad'); }
+}
+function openEditLimits(t) {
+  openModal({
+    title: `Plan & limits · ${t.name}`, desc: 'Limits stop new branches and terminals once reached. Existing ones keep working.',
+    body: `<form id="mf" class="form-grid" novalidate>
+      <div class="field full"><label for="l-plan">Plan</label><select id="l-plan" name="plan" class="select">${['standard', 'pro', 'enterprise'].map(p => `<option ${p === t.plan ? 'selected' : ''}>${p}</option>`).join('')}</select></div>
+      <div class="field"><label for="l-b">Branch limit</label><input id="l-b" name="branchLimit" class="input" type="number" min="1" max="500" value="${esc(t.branch_limit)}" required></div>
+      <div class="field"><label for="l-t">Terminal limit</label><input id="l-t" name="terminalLimit" class="input" type="number" min="1" max="2000" value="${esc(t.terminal_limit)}" required></div>
+    </form>`,
+    foot: `<button class="btn" data-close>Cancel</button><button class="btn btn-primary" type="submit" form="mf" data-label="Save limits">Save limits</button>`,
+    onMount: () => $('#mf').addEventListener('submit', async e => {
+      e.preventDefault();
+      const form = e.target; clearErrs(form);
+      const f = formData(form);
+      const b = Number(f.branchLimit), tl = Number(f.terminalLimit);
+      if (!(b >= 1 && b <= 500)) return fieldErr($('#l-b'), 'Between 1 and 500.');
+      if (!(tl >= 1 && tl <= 2000)) return fieldErr($('#l-t'), 'Between 1 and 2000.');
+      const btn = $('#modal .btn-primary'); setBusy(btn, true, 'Saving…');
+      try {
+        await api(`/api/v2/super-admin/tenants/${encodeURIComponent(t.id)}`, { method: 'PATCH', body: { plan: f.plan, branchLimit: b, terminalLimit: tl } });
+        closeModal(); toast('Plan and limits saved'); await reloadTenantDrawer(); refreshData({ quiet: true });
+      } catch (ex) { toast(ex.message, 'bad'); setBusy(btn, false, 'Save limits'); }
+    }),
+  });
+}
+function openSuspendTenant(t) {
+  openModal({
+    title: `Suspend ${t.name}?`, desc: 'Every staff member and terminal loses access immediately, including open sessions.',
+    body: `<form id="mf" class="stack" novalidate><div class="field"><label for="ts-r">Reason (shown to the owner)</label><textarea id="ts-r" name="reason" class="textarea" maxlength="300" required placeholder="e.g. Contract under review"></textarea><span class="err" hidden></span></div></form>`,
+    foot: `<button class="btn" data-close>Cancel</button><button class="btn btn-danger" type="submit" form="mf" data-label="Suspend tenant">Suspend tenant</button>`,
+    onMount: () => $('#mf').addEventListener('submit', async e => {
+      e.preventDefault();
+      clearErrs(e.target);
+      const reason = formData(e.target).reason.trim();
+      if (reason.length < 3) return fieldErr($('#ts-r'), 'Give a short reason.');
+      const btn = $('#modal .btn-primary'); setBusy(btn, true, 'Suspending…');
+      try {
+        await api(`/api/v2/super-admin/tenants/${encodeURIComponent(t.id)}`, { method: 'PATCH', body: { status: 'suspended', suspendReason: reason } });
+        closeModal(); toast(`${t.name} suspended`, 'warn'); await reloadTenantDrawer(); refreshData({ quiet: true });
+      } catch (ex) { toast(ex.message, 'bad'); setBusy(btn, false, 'Suspend tenant'); }
+    }),
+  });
+}
+function openImpersonate(t) {
+  openModal({
+    title: `Impersonate owner of ${t.name}`,
+    desc: 'Creates a 15-minute token that acts as the tenant owner. The reason and your identity are recorded in the audit log.',
+    body: `<form id="mf" class="stack" novalidate>
+      <div class="field"><label for="im-r">Reason (required)</label><input id="im-r" name="reason" class="input" maxlength="200" required placeholder="e.g. Owner cannot see June report"><span class="hint">At least 5 characters.</span></div>
+      <div class="field"><label for="im-t">Support ticket (optional)</label><input id="im-t" name="ticketId" class="input" maxlength="60" placeholder="e.g. T-1042"></div>
+      <div class="callout warn">${icon('shield')}<div>Use only for a support case the owner asked for.</div></div></form>`,
+    foot: `<button class="btn" data-close>Cancel</button><button class="btn btn-primary" type="submit" form="mf" data-label="Create token">Create token</button>`,
+    onMount: () => $('#mf').addEventListener('submit', async e => {
+      e.preventDefault();
+      const form = e.target; clearErrs(form);
+      const f = formData(form);
+      if ((f.reason || '').trim().length < 5) return fieldErr($('#im-r'), 'Give a reason of at least 5 characters.');
+      const btn = $('#modal .btn-primary'); setBusy(btn, true, 'Creating…');
+      try {
+        const r = await api('/api/v2/super-admin/impersonate', { method: 'POST', body: { tenantId: t.id, reason: f.reason, ticketId: f.ticketId || undefined } });
+        showImpersonationToken(t, r);
+      } catch (ex) { toast(ex.message, 'bad'); setBusy(btn, false, 'Create token'); }
+    }),
+  });
+}
+function showImpersonationToken(t, r) {
+  const who = r.impersonatedUser || {};
+  openModal({
+    title: 'Impersonation token ready',
+    desc: `Acting as @${who.username || 'owner'} for 15 minutes.`,
+    body: `<div class="stack">
+      <div class="field"><label>Access token</label><div class="secret"><span>${esc(r.accessToken)}</span><button class="btn btn-sm" data-copy="${esc(r.accessToken)}">Copy</button></div></div>
+      <div class="callout warn">${icon('alert')}<div>Treat this like a password. It cannot be refreshed; request a new one when it expires. Each use is already logged.</div></div></div>`,
+    foot: `<button class="btn btn-primary" data-close>Done</button>`,
+  });
+  refreshData({ quiet: true });
+}
+$('#tenant-filters').addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (b) { S.tenantFilter = b.dataset.f; renderTenants(); } });
+function openNewTenant() {
+  openModal({
+    title: 'Provision tenant',
+    desc: 'Creates the tenant, its default branch, the standard roles and, if you add one, the owner account.',
+    body: `<form id="mf" class="form-grid" novalidate>
+      <div class="field full"><label for="n-name">Company name</label><input id="n-name" name="name" class="input" required maxlength="120"></div>
+      <div class="field"><label for="n-ar">Arabic name (optional)</label><input id="n-ar" name="nameAr" class="input" dir="auto"></div>
+      <div class="field"><label for="n-plan">Plan</label><select id="n-plan" name="plan" class="select"><option>standard</option><option>pro</option><option>enterprise</option></select></div>
+      <div class="field"><label for="n-bl">Branch limit</label><input id="n-bl" name="branchLimit" class="input" type="number" min="1" max="500" value="20"></div>
+      <div class="field"><label for="n-tl">Terminal limit</label><input id="n-tl" name="terminalLimit" class="input" type="number" min="1" max="2000" value="50"></div>
+      <div class="field full"><label for="n-dbn">Default branch name</label><input id="n-dbn" name="defaultBranchName" class="input" placeholder="Defaults to “Company — Main Branch”"></div>
+      <div class="field full" style="margin-top:6px"><span class="label">Owner account</span></div>
+      <div class="field"><label for="n-on">Owner full name</label><input id="n-on" name="ownerName" class="input"></div>
+      <div class="field"><label for="n-ou">Owner username</label><input id="n-ou" name="ownerUsername" class="input" autocapitalize="off"></div>
+      <div class="field full"><label for="n-op">Owner PIN</label><div class="input-wrap"><input id="n-op" name="ownerPin" class="input" inputmode="numeric" maxlength="6" autocomplete="off"><button type="button" class="toggle" data-toggle-pass="n-op">Show</button></div><span class="hint">4–6 digits. Required when an owner username is set.</span></div>
+    </form>`,
+    foot: `<button class="btn" data-close>Cancel</button><button class="btn btn-primary" type="submit" form="mf" data-label="Provision tenant">Provision tenant</button>`,
+    onMount: () => $('#mf').addEventListener('submit', async e => {
+      e.preventDefault();
+      const form = e.target; clearErrs(form);
+      const f = formData(form);
+      if (!f.name.trim()) return fieldErr($('#n-name'), 'Enter a company name.');
+      if (!(Number(f.branchLimit) >= 1)) return fieldErr($('#n-bl'), 'At least 1.');
+      if (!(Number(f.terminalLimit) >= 1)) return fieldErr($('#n-tl'), 'At least 1.');
+      if (f.ownerUsername && !/^\d{4,6}$/.test(f.ownerPin || '')) return fieldErr($('#n-op'), 'Enter a 4–6 digit PIN for the owner.');
+      const btn = $('#modal .btn-primary'); setBusy(btn, true, 'Provisioning…');
+      try {
+        const r = await api('/api/v2/super-admin/tenants', { method: 'POST', body: f });
+        closeModal();
+        toast(`${r.tenant.name} provisioned${r.owner ? ` · owner @${r.owner.username}` : ''}`);
+        await refreshData({ quiet: true });
+        openTenant(r.tenant.id);
+      } catch (ex) { toast(ex.message, 'bad'); setBusy(btn, false, 'Provision tenant'); }
+    }),
+  });
+}
+
+// ---------- activity & audit ----------
+function renderAudit(loading) {
+  $$('#audit-src button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === S.auditSrc)));
+  const all = normAudit();
+  const actions = [...new Set(all.map(e => e.action))].sort();
+  const sel = $('#audit-action');
+  if (sel.options.length - 1 !== actions.length) {
+    sel.innerHTML = '<option value="">Any action</option>' + actions.map(a => `<option ${a === S.auditAction ? 'selected' : ''}>${esc(a)}</option>`).join('');
+  }
+  const q = (S.auditQ || '').toLowerCase();
+  const rows = all.filter(e =>
+    (S.auditSrc === 'all' || (S.auditSrc === 'shops' ? e.src === 'Shop' : e.src === 'Tenant')) &&
+    (!S.auditAction || e.action === S.auditAction) &&
+    (!q || `${e.actor} ${e.target} ${e.details} ${e.action}`.toLowerCase().includes(q)));
+  $('#audit-count').textContent = `${num(rows.length)} entries`;
+  if (loading && !all.length) { $('#audit-body').innerHTML = skeletonRows(6); return; }
+  $('#audit-body').innerHTML = rows.length ? rows.slice(0, 300).map(e => `<tr>
+      <td style="white-space:nowrap"><div>${esc(dt(e.at))}</div><div class="small faint">${esc(ago(e.at))}</div></td>
+      <td><span class="badge ${e.src === 'Shop' ? 'badge-info' : 'badge-plain'}">${esc(e.src)}</span></td>
+      <td class="small">${esc(e.actor || '—')}</td>
+      <td><span class="badge badge-plain">${esc(e.action)}</span></td>
+      <td class="small">${esc(e.target)}</td>
+      <td class="small" style="max-width:340px">${esc(e.details)}</td></tr>`).join('')
+    : `<tr><td colspan="6">${emptyBlock('No matching entries', 'Change the filters, or perform an action to see it here.')}</td></tr>`;
+}
+function exportAudit() {
+  const rows = normAudit();
+  const header = ['when', 'source', 'actor', 'action', 'target', 'details'];
+  const csv = [header, ...rows.map(e => [e.at, e.src, e.actor, e.action, e.target, e.details])]
+    .map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+    .join('\n');
+  download(`audit-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv');
+  toast(`Exported ${num(rows.length)} entries`);
+}
+$('#audit-src').addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (b) { S.auditSrc = b.dataset.f; renderAudit(); } });
+$('#audit-action').addEventListener('change', e => { S.auditAction = e.target.value; renderAudit(); });
+$('#audit-q').addEventListener('input', e => { S.auditQ = e.target.value.trim(); renderAudit(); });
+$('#btn-export').addEventListener('click', exportAudit);
+$('#audit-live').addEventListener('change', e => {
+  clearInterval(S.live); S.live = null;
+  if (e.target.checked) S.live = setInterval(() => { if (S.page === 'activity') refreshData({ quiet: true }); }, 30e3);
+});
+
+// ---------- account & server ----------
+function renderAccount() {
+  const claims = decodeJwt(S.token || '') || {};
+  $('#cred-current').textContent = 'Signed in as ' + (S.user || claims.sub || '—');
+  $('#session-kv').innerHTML = `
+    <dt>Signed in as</dt><dd>${esc(S.user || claims.sub || '—')}</dd>
+    <dt>Role</dt><dd>${esc(claims.role || 'super_admin')}</dd>
+    <dt>Token expires</dt><dd>${esc(claims.exp ? dt(new Date(claims.exp * 1000).toISOString()) : '—')}</dd>
+    <dt>Console address</dt><dd class="mono">${esc(location.origin + '/admin')}</dd>`;
+}
+async function runDiag() {
+  const btn = $('#btn-diag'); setBusy(btn, true, 'Checking…');
+  const out = $('#diag-kv');
+  try {
+    const t0 = performance.now();
+    const [h, c] = await Promise.all([api('/health', { auth: false }), api('/api/client-config', { auth: false })]);
+    const ms = Math.round(performance.now() - t0);
+    S.health = h;
+    const ok = h.ok && h.dbReady;
+    out.innerHTML = `
+      <dt>Overall</dt><dd><span class="badge ${ok ? 'badge-ok' : 'badge-bad'}">${ok ? 'Healthy' : 'Attention needed'}</span></dd>
+      <dt>Database</dt><dd>${h.dbReady ? 'Connected' : esc(h.dbError || 'Unreachable')}</dd>
+      <dt>Tenant platform</dt><dd>${h.multiTenantV2 ? 'Ready' : 'Migrations pending'}</dd>
+      <dt>Build</dt><dd class="mono">${esc(h.buildVersion)}</dd>
+      <dt>Server address</dt><dd class="mono">${esc(c.serverUrl || h.serverUrl)}</dd>
+      <dt>Round trip</dt><dd>${ms} ms</dd>
+      <dt>Uptime</dt><dd>${Math.floor((h.uptimeSec || 0) / 60)} min since restart</dd>
+      <dt>Maintenance flags</dt><dd>${c.suspended ? 'Platform suspended' : 'None'}${c.forceUpdate ? ' · update required' : ''}</dd>`;
+    toast(ok ? 'All checks passed' : 'Some checks need attention', ok ? 'ok' : 'warn');
+  } catch (e) {
+    out.innerHTML = `<dt>Status</dt><dd><span class="badge badge-bad">Unreachable</span> ${esc(e.message)}</dd>`;
+    toast(e.message, 'bad');
+  } finally { setBusy(btn, false, 'Run checks'); }
+}
+$('#btn-diag').addEventListener('click', runDiag);
+$('#cred-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = $('#cred-err'); err.hidden = true;
+  const cur = $('#cred-cur').value, user = $('#cred-user').value.trim() || S.user;
+  const pw = $('#cred-new').value, pw2 = $('#cred-new2').value;
+  if (!cur) return showErr(err, 'Enter your current password.');
+  if (pw && pw.length < 8) return showErr(err, 'The new password needs at least 8 characters.');
+  if (pw !== pw2) return showErr(err, 'The new passwords do not match.');
+  const btn = e.submitter || $('#cred-form button[type=submit]');
+  setBusy(btn, true, 'Saving…');
+  try {
+    const r = await api('/api/admin/credentials', { method: 'POST', body: { currentPassword: cur, newUsername: user, newPassword: pw || undefined } });
+    setSession(r.token, r.username);
+    $('#cred-cur').value = ''; $('#cred-new').value = ''; $('#cred-new2').value = '';
+    $('#me-name').textContent = r.username;
+    $('#me-avatar').textContent = ini(r.username);
+    if (localStorage.getItem(KEY.remember)) localStorage.setItem(KEY.remember, r.username);
+    renderAccount();
+    toast('Credentials updated');
+  } catch (ex) { showErr(err, ex.status === 401 ? 'The current password is not correct.' : ex.message); }
+  finally { setBusy(btn, false, 'Save credentials'); }
+});
+
+// ---------- click delegation for dynamic content ----------
+document.addEventListener('click', e => {
+  const t = e.target;
+  let el;
+  if ((el = t.closest('[data-open-shop]'))) return openShop(el.dataset.openShop);
+  if ((el = t.closest('[data-open-tenant]'))) return openTenant(el.dataset.openTenant);
+  if ((el = t.closest('[data-shop-tab]'))) { S.shopTab = el.dataset.shopTab; return renderShopDrawer(); }
+  if ((el = t.closest('[data-tenant-tab]'))) { S.tenantTab = el.dataset.tenantTab; return renderTenantDrawer(); }
+  if ((el = t.closest('[data-sact]'))) return shopAction(el.dataset.sact);
+  if ((el = t.closest('[data-stact]'))) return staffAction(el.dataset.stact, el.dataset.emp);
+  if ((el = t.closest('[data-bact]'))) return openAddBranch(S.shopDetail);
+  if ((el = t.closest('[data-tact]'))) return tenantAction(el.dataset.tact, el.dataset.term);
+  if ((el = t.closest('[data-reveal]'))) {
+    const sp = el.parentElement.querySelector('[data-secret]');
+    const shown = sp.dataset.shown === '1';
+    sp.dataset.shown = shown ? '0' : '1';
+    sp.textContent = shown ? sp.dataset.secret.slice(0, 8) + '••••••••••••' : sp.dataset.secret;
+    el.textContent = shown ? 'Reveal' : 'Hide';
+    return;
+  }
+  if ((el = t.closest('[data-copy]'))) return copyText(el.dataset.copy);
+  if ((el = t.closest('#modal [data-toggle-pass]'))) {
+    const i = document.getElementById(el.dataset.togglePass);
+    const reveal = i.type === 'password';
+    i.type = reveal ? 'text' : 'password'; el.textContent = reveal ? 'Hide' : 'Show';
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches?.('tr[data-open-shop], tr[data-open-tenant]')) {
+    e.target.matches('[data-open-shop]') ? openShop(e.target.dataset.openShop) : openTenant(e.target.dataset.openTenant);
+  }
+});
+$('#shop-filters').addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (b) { S.shopFilter = b.dataset.f; renderShops(); } });
+$('#shop-sort').addEventListener('change', e => { S.shopSort = e.target.value; renderShops(); });
+document.addEventListener('input', e => {
+  if (e.target.id === 'staff-q') {
+    S.staffQ = e.target.value;
+    const b = S.shopDetail; if (!b) return;
+    const q = S.staffQ.toLowerCase();
+    const list = (b.data?.employees || []).filter(x => !q || `${x.name} ${x.username}`.toLowerCase().includes(q));
+    $('#staff-tbody').innerHTML = staffRowsHTML(list, b.data?.branches || []) || `<tr><td colspan="5">${emptyBlock('No staff match', 'Try a different search.')}</td></tr>`;
+  }
+});
+
+// ---------- start ----------
+if (S.token) enterApp(); else showLogin();
+})();
+</script>
+</body>
+</html>
