@@ -158,7 +158,7 @@ app.use((err, req, res, next) => {
   sendError(res, err.status || 500, msg, err.code || 'INTERNAL_ERROR');
 });
 
-if (require.main === module) {
+function start() {
   const port = Number(process.env.PORT) || 8080;
   app.listen(port, '0.0.0.0', () => {
     console.log(`POS Tracker server (${BUILD_VERSION}) listening on 0.0.0.0:${port}`);
@@ -166,4 +166,6 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, bootstrapDatabase };
+if (require.main === module) start();
+
+module.exports = { app, bootstrapDatabase, start };
