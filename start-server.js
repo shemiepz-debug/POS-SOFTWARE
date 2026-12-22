@@ -10,7 +10,7 @@ if (fs.existsSync(path.join(serverDir, 'index.js'))) {
     execSync('npm install --omit=dev', { cwd: serverDir, stdio: 'inherit' });
   }
   process.chdir(serverDir);
-  require(path.join(serverDir, 'index.js'));
+  require(path.join(serverDir, 'index.js')).start();
 } else {
   require('./index.js');
 }
